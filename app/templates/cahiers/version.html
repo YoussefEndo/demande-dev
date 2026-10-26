@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge %}
+
+{% block title %}Version {{ version.numero }} - {{ cahier.demande.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker">Cahier des charges · version {{ version.numero }}</p>
+        <h1>{{ cahier.demande.titre }}</h1>
+        <div class="badges">
+            {{ badge("Version " ~ version.numero, "info") }}
+            {{ badge("Confirmée", "success") }}
+            <a class="badge badge-neutral" href="{{ url_for('demandes.detail', demande_id=cahier.demande.id) }}">
+                Demande {{ cahier.demande.reference }}
+            </a>
+        </div>
+        <p class="page-subtitle">
+            Version confirmée le {{ version.created_at.strftime("%d/%m/%Y à %H:%M") }} par {{ version.auteur.nom }}.
+            Cette version est en lecture seule.
+        </p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('cahier.export_pdf_version', cahier_id=cahier.id, numero=version.numero) }}" target="_blank" rel="noopener">
+            Exporter cette version en PDF
+        </a>
+        <a class="btn btn-secondary" href="{{ url_for('cahier.versions', cahier_id=cahier.id) }}">Historique des versions</a>
+        <a class="btn btn-secondary" href="{{ url_for('cahier.detail', cahier_id=cahier.id) }}">Voir le cahier actuel</a>
+    </div>
+</div>
+
+{% for section in sections %}
+<article class="card cahier-section">
+    <h2>{{ loop.index }}. {{ section.titre }}</h2>
+    {% if section.contenu %}
+    <div class="resume-corps">{{ section.contenu|cahier_html }}</div>
+    {% else %}
+    <p class="a-confirmer">À confirmer</p>
+    {% endif %}
+</article>
+{% endfor %}
+{% endblock %}

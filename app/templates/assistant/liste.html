@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon %}
+
+{% block title %}Assistant IA - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Assistant IA</h1>
+        <p class="page-subtitle">Un assistant local pour clarifier votre besoin avant de créer une demande.</p>
+    </div>
+    <div class="page-actions">
+        <form action="{{ url_for('assistant.nouvelle') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-primary" type="submit">{{ icon("plus") }} Nouvelle conversation</button>
+        </form>
+    </div>
+</div>
+
+{% if conversations %}
+<section class="card">
+    <div class="card-body">
+        <ul class="conversation-list">
+            {% for conversation in conversations %}
+            <li class="conversation-item">
+                <a class="conversation-link" href="{{ url_for('assistant.chat', conversation_id=conversation.id) }}">
+                    <span class="conversation-titre">{{ conversation.titre }}</span>
+                    <span class="conversation-meta">{{ conversation.messages|length }} message(s) · {{ conversation.updated_at.strftime("%d/%m/%Y à %H:%M") }}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% else %}
+<section class="card">
+    <div class="empty-state">
+        <p>Aucune conversation pour le moment.</p>
+        <p class="text-muted">L'assistant vous aide à préciser le problème, les utilisateurs, les fonctionnalités, les règles métier et les contraintes. Il comprend le français et la Darija.</p>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

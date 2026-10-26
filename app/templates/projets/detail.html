@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, card %}
+
+{% block title %}{{ projet.reference }} - Projet - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set demande = projet.demande %}
+{% set est_demandeur = current_user.role == "DEMANDEUR" %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker mono">{{ projet.reference }}</p>
+        <h1>{{ projet.nom }}</h1>
+        <div class="badges">
+            {{ badge(projet.status_label, statut_variants.get(projet.statut, "neutral")) }}
+            {{ badge(projet.priority_label, priority_variants.get(projet.priorite, "neutral")) }}
+        </div>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">{{ "Retour à mes projets" if est_demandeur else "Retour aux projets" }}</a>
+        {% if peut_gerer %}
+        <a class="btn btn-primary" href="{{ url_for('taches.nouvelle', projet_id=projet.id) }}">Nouvelle tâche</a>
+        <a class="btn btn-secondary" href="{{ url_for('projets.modifier', projet_id=projet.id) }}">Modifier</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    {% call card("Description") %}
+    {% if projet.description %}
+    <p class="description">{{ projet.description }}</p>
+    {% else %}
+    <p class="text-muted">Aucune description fournie.</p>
+    {% endif %}
+    {% endcall %}
+
+    {% call card("Informations") %}
+    <dl class="meta-list">
+        <div>
+            <dt>Demande d'origine</dt>
+            <dd>
+                <a class="table-link mono" href="{{ url_for('demandes.detail', demande_id=demande.id) }}">{{ demande.reference }}</a>
+                — {{ demande.titre }}
+            </dd>
+        </div>
+        {% if not est_demandeur %}
+        <div>
+            <dt>Demandeur</dt>
+            <dd>{{ demande.demandeur.nom }}</dd>
+        </div>
+        {% endif %}
+        <div>
+            <dt>Responsable IT</dt>
+            <dd>{{ projet.responsable.nom }}</dd>
+        </div>
+        <div>
+            <dt>Créé le</dt>
+            <dd>{{ projet.created_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+        </div>
+        <div>
+            <dt>Dernière modification</dt>
+            <dd>{{ projet.updated_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+        </div>
+        <div>
+            <dt>Début prévu</dt>
+            <dd>{{ projet.date_debut_prevue.strftime("%d/%m/%Y") if projet.date_debut_prevue else "—" }}</dd>
+        </div>
+        <div>
+            <dt>Fin prévue</dt>
+            <dd>{{ projet.date_fin_prevue.strftime("%d/%m/%Y") if projet.date_fin_prevue else "—" }}</dd>
+        </div>
+    </dl>
+    {% endcall %}
+</div>
+
+<div class="dashboard-grid{{ ' dashboard-grid-single' if est_demandeur else '' }}">
+    {% call card("Cahier des charges") %}
+    {% if demande.cahier %}
+    <p class="text-muted">{{ demande.cahier.version_label }} — {{ demande.cahier.statut_label }}</p>
+    <a class="link-more" href="{{ url_for('cahier.detail', cahier_id=demande.cahier.id) }}">Consulter le cahier des charges</a>
+    {% else %}
+    <p class="text-muted">Aucun cahier des charges lié à la demande d'origine.</p>
+    {% endif %}
+    {% endcall %}
+
+    {% if not est_demandeur %}
+    {% call card("Équipe de développement") %}
+    {% if projet.equipe %}
+    <ul class="equipe-liste">
+        {% for dev in projet.equipe %}
+        <li>
+            <span>{{ dev.nom }}</span>
+            {% if peut_gerer %}
+            <form action="{{ url_for('projets.retirer_developpeur', projet_id=projet.id, user_id=dev.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-secondary btn-sm" type="submit">Retirer</button>
+            </form>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted">Aucun développeur affecté pour le moment.</p>
+    {% endif %}
+
+    {% if peut_gerer %}
+    {% if developpeurs_disponibles %}
+    <form class="equipe-form" action="{{ url_for('projets.affecter_developpeur', projet_id=projet.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select class="form-input" name="developpeur_id" aria-label="Développeur à affecter">
+            {% for dev in developpeurs_disponibles %}
+            <option value="{{ dev.id }}">{{ dev.nom }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-primary" type="submit">Affecter au projet</button>
+    </form>
+    {% else %}
+    <p class="text-muted">Aucun développeur disponible à affecter.</p>
+    {% endif %}
+    {% endif %}
+    {% endcall %}
+    {% endif %}
+</div>
+
+{% call card("Livrables", "Dépôt des livrables, validation technique et validation du demandeur.") %}
+<div class="livrables-entete">
+    {% if peut_deposer_livrable %}
+    <a class="btn btn-primary btn-sm" href="{{ url_for('livrables.nouveau', projet_id=projet.id) }}">Soumettre un livrable</a>
+    {% elif projet.statut == "CLOTURE" %}
+    <span class="text-muted">Le projet est clôturé : aucun nouveau livrable ne peut être déposé.</span>
+    {% endif %}
+</div>
+{% if projet.livrables %}
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Livrable</th>
+                <th>Dernière version</th>
+                <th>Statut</th>
+                <th>Auteur</th>
+                <th>Dernière soumission</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for livrable in projet.livrables %}
+            {% set version = livrable.derniere_version %}
+            <tr>
+                <td data-label="Livrable">
+                    <a class="table-link" href="{{ url_for('livrables.detail', livrable_id=livrable.id) }}">{{ livrable.titre }}</a>
+                    <span class="text-muted">— {{ livrable.nombre_versions }} version(s)</span>
+                </td>
+                <td data-label="Dernière version">
+                    {% if version %}v{{ version.numero }}{% else %}—{% endif %}
+                </td>
+                <td data-label="Statut">
+                    {% if version %}
+                    {{ badge(version.statut_label, livrable_statut_variants.get(version.statut, "neutral")) }}
+                    {% if version.demandeur_a_valide %}
+                    {{ badge("Validé demandeur", "success") }}
+                    {% endif %}
+                    {% else %}—{% endif %}
+                </td>
+                <td data-label="Auteur">{{ livrable.auteur.nom }}</td>
+                <td class="text-muted" data-label="Dernière soumission">
+                    {% if version %}{{ version.created_at.strftime("%d/%m/%Y à %H:%M") }}{% else %}—{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="text-muted">Aucun livrable déposé pour le moment.</p>
+{% endif %}
+{% endcall %}
+
+{% if peut_gerer %}
+{% call card("Changement de statut") %}
+{% if projet.transitions_possibles %}
+<form class="equipe-form" action="{{ url_for('projets.changer_statut', projet_id=projet.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select class="form-input" name="statut" aria-label="Nouveau statut">
+        {% for cible in projet.transitions_possibles %}
+        <option value="{{ cible }}">{{ statut_labels.get(cible, cible) }}</option>
+        {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Mettre à jour le statut</button>
+</form>
+{% else %}
+<p class="text-muted">Ce projet est clôturé : aucune transition de statut n'est possible.</p>
+{% endif %}
+{% endcall %}
+{% endif %}
+
+{% call card("Avancement du projet", "Calculé automatiquement à partir des tâches terminées.") %}
+<div class="progression">
+    <div class="progression-barre">
+        <div class="progression-remplissage" style="width: {{ projet.progression }}%"></div>
+    </div>
+    <p class="progression-texte">
+        <strong>{{ projet.progression }} %</strong> —
+        {{ projet.taches_terminees }} / {{ projet.taches|length }} tâche(s) terminée(s)
+    </p>
+</div>
+{% endcall %}
+
+{% if est_demandeur %}
+<details class="historique-details project-tasks">
+    <summary>Voir le suivi des tâches ({{ projet.taches|length }})</summary>
+{% endif %}
+{% call card("Suivi des tâches" if est_demandeur else "Tableau Kanban", "Suivi en lecture seule." if est_demandeur else "Faites avancer les tâches en changeant leur statut.") %}
+{% if projet.taches %}
+<div class="kanban">
+    {% for statut in tache_statuts %}
+    <div class="kanban-colonne">
+        <header class="kanban-entete">
+            <span>{{ tache_statut_labels[statut] }}</span>
+            <span class="kanban-compteur">{{ taches_par_statut[statut]|length }}</span>
+        </header>
+        {% for tache in taches_par_statut[statut] %}
+        <article class="tache-card{{ ' tache-bloquee' if tache.bloque }}" id="tache-{{ tache.id }}">
+            <div class="tache-entete">
+                <strong class="tache-titre">{{ tache.titre }}</strong>
+                {{ badge(tache.priority_label, tache_priority_variants.get(tache.priorite, "neutral")) }}
+            </div>
+            {% if tache.bloque %}
+            <div class="tache-blocage">
+                <p>{{ badge("Bloquée", "danger") }} {{ tache.blocage_motif }}</p>
+                {% if tache.bloque_le %}
+                <p class="text-muted">Signalée le {{ tache.bloque_le.strftime("%d/%m/%Y à %H:%M") }}</p>
+                {% endif %}
+                {% if tache.peut_resoudre_blocage(current_user) %}
+                <form action="{{ url_for('taches.resoudre_blocage', projet_id=projet.id, tache_id=tache.id) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-secondary btn-sm" type="submit">Débloquer</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% if tache.description %}
+            <p class="tache-description">{{ tache.description }}</p>
+            {% endif %}
+            <p class="tache-meta">
+                {% if tache.assigne %}Assignée à {{ tache.assigne.nom }}{% else %}Non assignée{% endif %}
+                {% if tache.date_limite %}· Échéance {{ tache.date_limite.strftime("%d/%m/%Y") }}{% endif %}
+            </p>
+            {% if tache.peut_changer_statut(current_user) %}
+            <form class="kanban-form" action="{{ url_for('taches.changer_statut', projet_id=projet.id, tache_id=tache.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select class="form-input form-input-sm" name="statut" aria-label="Nouveau statut de la tâche">
+                    {% for cible in tache_statuts %}
+                    <option value="{{ cible }}"{{ " selected" if cible == tache.statut }}>{{ tache_statut_labels[cible] }}</option>
+                    {% endfor %}
+                </select>
+                <button class="btn btn-secondary btn-sm" type="submit">Déplacer</button>
+            </form>
+            {% endif %}
+            {% if tache.peut_signaler_blocage(current_user) %}
+            <details class="blocage-form">
+                <summary class="table-link">Signaler un blocage</summary>
+                <form action="{{ url_for('taches.signaler_blocage', projet_id=projet.id, tache_id=tache.id) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <textarea class="form-input" name="motif" rows="2" required minlength="5" maxlength="2000" placeholder="Expliquez le blocage..."></textarea>
+                    <button class="btn btn-secondary btn-sm" type="submit">Envoyer</button>
+                </form>
+            </details>
+            {% endif %}
+            {% set commentaires_visibles = tache.commentaires_visibles(current_user) %}
+            <details class="tache-commentaires">
+                <summary>Commentaires ({{ commentaires_visibles|length }})</summary>
+                {% for commentaire in commentaires_visibles %}
+                <div class="commentaire" id="commentaire-{{ commentaire.id }}">
+                    <p class="commentaire-meta">
+                        <strong>{{ commentaire.auteur.nom }}</strong>
+                        — {{ commentaire.created_at.strftime("%d/%m/%Y à %H:%M") }}
+                        {% if commentaire.interne %}{{ badge("Interne", "warning") }}{% endif %}
+                    </p>
+                    <p class="commentaire-contenu">{{ commentaire.contenu }}</p>
+                    {% if commentaire.peut_etre_modifie_par(current_user) %}
+                    <div class="commentaire-actions">
+                        <a class="table-link" href="{{ url_for('taches.modifier_commentaire', projet_id=projet.id, tache_id=tache.id, commentaire_id=commentaire.id) }}">Modifier</a>
+                        <form action="{{ url_for('taches.supprimer_commentaire', projet_id=projet.id, tache_id=tache.id, commentaire_id=commentaire.id) }}" method="post">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% if not commentaires_visibles %}
+                <p class="text-muted">Aucun commentaire.</p>
+                {% endif %}
+                {% if tache.peut_commenter(current_user) %}
+                <form class="commentaire-form" action="{{ url_for('taches.ajouter_commentaire', projet_id=projet.id, tache_id=tache.id) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <textarea class="form-input" name="contenu" rows="2" required minlength="2" maxlength="2000" placeholder="Ajouter un commentaire..."></textarea>
+                    <div class="commentaire-form-pied">
+                        <label class="commentaire-interne"><input type="checkbox" name="interne" value="y"> Interne IT</label>
+                        <button class="btn btn-secondary btn-sm" type="submit">Publier</button>
+                    </div>
+                </form>
+                {% endif %}
+            </details>
+            {% if peut_gerer %}
+            <div class="tache-actions">
+                <a class="table-link" href="{{ url_for('taches.modifier', projet_id=projet.id, tache_id=tache.id) }}">Modifier</a>
+                <form action="{{ url_for('taches.supprimer', projet_id=projet.id, tache_id=tache.id) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                </form>
+            </div>
+            {% endif %}
+        </article>
+        {% endfor %}
+        {% if not taches_par_statut[statut] %}
+        <p class="kanban-vide">Aucune tâche</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-muted">Aucune tâche pour le moment.{% if peut_gerer %} Créez la première avec « Nouvelle tâche ».{% endif %}</p>
+{% endif %}
+{% endcall %}
+{% if est_demandeur %}</details>{% endif %}
+
+{% if projet.historique %}
+{% call card("Historique", "Traçabilité des actions réalisées sur ce projet.") %}
+<ol class="timeline">
+    {% for entree in projet.historique %}
+    <li class="timeline-item">
+        <div class="timeline-head">
+            <strong>{{ entree.action_label }}</strong>
+            <span class="timeline-meta">{{ entree.user.nom }} — {{ entree.created_at.strftime("%d/%m/%Y à %H:%M") }}</span>
+        </div>
+        {% if entree.ancien_statut and entree.nouveau_statut and entree.ancien_statut != entree.nouveau_statut %}
+        <p class="timeline-transition">
+            {{ badge(entree.ancien_label, statut_variants.get(entree.ancien_statut, "neutral")) }}
+            <span class="timeline-arrow">→</span>
+            {{ badge(entree.nouveau_label, statut_variants.get(entree.nouveau_statut, "neutral")) }}
+        </p>
+        {% endif %}
+        {% if entree.commentaire %}
+        <p class="timeline-commentaire">{{ entree.commentaire }}</p>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ol>
+{% endcall %}
+{% endif %}
+{% endblock %}

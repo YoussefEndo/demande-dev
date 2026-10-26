@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Erreur {{ code }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <p class="error-code">{{ code }}</p>
+    <h1>{{ titre }}</h1>
+    <p class="page-subtitle">{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Retour au tableau de bord</a>
+</div>
+{% endblock %}

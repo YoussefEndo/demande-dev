@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Modifier le commentaire - {{ tache.titre }} - {{ projet.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker mono">{{ projet.reference }}</p>
+        <h1>Modifier le commentaire</h1>
+        <p class="page-subtitle">Tâche : {{ tache.titre }}</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}#tache-{{ tache.id }}">Annuler</a>
+    </div>
+</div>
+
+<section class="card form-card">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.contenu.label(class="form-label") }}
+                {{ form.contenu(class="form-input form-textarea", rows=4) }}
+                {% for error in form.contenu.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label class="commentaire-interne">
+                    {{ form.interne() }} {{ form.interne.label.text }}
+                </label>
+            </div>
+
+            <div class="form-actions">
+                {{ form.submit(class="btn btn-primary") }}
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

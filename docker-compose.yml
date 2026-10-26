@@ -1,0 +1,40 @@
+services:
+  app:
+    build:
+      context: .
+    image: demande-dev:latest
+    container_name: demande-dev-app
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    env_file:
+      - .env.docker
+    volumes:
+      - ./instance/livrables:/app/instance/livrables
+      - ./instance/backups:/app/instance/backups
+      - ./instance/tls:/app/instance/tls:ro
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --silent
+        - --show-error
+        - --fail
+        - --insecure
+        - --max-time
+        - "10"
+        - --output
+        - /dev/null
+        - https://127.0.0.1:8443/health
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 20s
+    stop_grace_period: 35s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

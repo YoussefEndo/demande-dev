@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "macros.html" import card, icon %}
+
+{% block title %}Paramètres généraux - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker">Administration</p>
+        <h1>Paramètres généraux</h1>
+        <p class="page-subtitle">Personnalisez l'application et les valeurs par défaut de l'interface.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Utilisateurs</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_audit') }}">{{ icon("clock") }} Journal d'audit</a>
+    </div>
+</div>
+
+<section class="card form-card">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.nom_application.label(class="form-label") }}
+                    {{ form.nom_application(class="form-input", autocomplete="off") }}
+                    {% for error in form.nom_application.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                    <p class="form-help">Affiché dans la navigation, la connexion et les titres de page.</p>
+                </div>
+                <div class="form-group">
+                    {{ form.nom_organisation.label(class="form-label") }}
+                    {{ form.nom_organisation(class="form-input", autocomplete="organization") }}
+                    {% for error in form.nom_organisation.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.elements_par_page.label(class="form-label") }}
+                    {{ form.elements_par_page(class="form-input", min=5, max=100) }}
+                    {% for error in form.elements_par_page.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                    <p class="form-help">Nombre de résultats affichés sur les listes paginées (5 à 100).</p>
+                </div>
+                <div class="form-group">
+                    {{ form.taille_max_fichiers_mo.label(class="form-label") }}
+                    {{ form.taille_max_fichiers_mo(class="form-input", min=1, max=1024) }}
+                    {% for error in form.taille_max_fichiers_mo.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                    <p class="form-help">
+                        Limite technique de l'installation :
+                        {{ (config['LIVRABLES_TAILLE_MAX'] / 1024 / 1024)|round(1) }} Mo.
+                        La limite appliquée ne peut pas dépasser cette valeur.
+                    </p>
+                </div>
+            </div>
+
+            <label class="form-check">
+                {{ form.afficher_organisation() }}
+                <span>{{ form.afficher_organisation.label.text }}</span>
+            </label>
+
+            <div class="form-actions">
+                {{ form.submit(class="btn btn-primary") }}
+            </div>
+        </form>
+    </div>
+</section>
+
+{% call card("Sécurité et configuration technique") %}
+<p class="text-muted">
+    Les secrets techniques (clé secrète, connexion à la base de données, URL du service Ollama)
+    ne sont pas modifiables depuis cette page. Utilisez la configuration serveur pour ces valeurs.
+</p>
+{% endcall %}
+{% endblock %}

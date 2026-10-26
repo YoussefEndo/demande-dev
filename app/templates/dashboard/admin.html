@@ -1,0 +1,71 @@
+{% from "macros.html" import icon, badge, card, stat_card %}
+
+{% macro bar_chart(titre, items, vide) %}
+{% call card(titre) %}
+{% if items and items|sum(attribute="count") %}
+<ul class="stat-bars">
+    {% for item in items %}
+    <li class="stat-bar">
+        <div class="stat-bar-entete">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.count }}</strong>
+        </div>
+        <div class="stat-bar-piste" role="img" aria-label="{{ item.label }} : {{ item.count }}">
+            <div class="stat-bar-remplissage stat-bar-{{ item.variant }}" style="width: {{ item.percent }}%"></div>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="text-muted">{{ vide }}</p>
+{% endif %}
+{% endcall %}
+{% endmacro %}
+
+<div class="page-header">
+    <div>
+        <h1>Tableau de bord</h1>
+        <p class="page-subtitle">Vue globale du système et de l'activité récente.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Gérer les utilisateurs</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    {% for stat in stats %}
+    {{ stat_card(stat.label, stat.value, stat.icon) }}
+    {% endfor %}
+</div>
+
+<div class="dashboard-grid">
+    {{ bar_chart("Utilisateurs par rôle", utilisateurs_par_role, "Aucun utilisateur enregistré.") }}
+    {{ bar_chart("Demandes par statut", demandes_par_statut, "Aucune demande enregistrée.") }}
+</div>
+
+{{ bar_chart("Projets par statut", projets_par_statut, "Aucun projet enregistré.") }}
+
+{% call card("Activité récente", "Derniers événements enregistrés dans le journal d'audit.") %}
+{% if evenements %}
+<ol class="timeline">
+    {% for entree in evenements %}
+    <li class="timeline-item">
+        <div class="timeline-head">
+            <strong>{{ entree.action_label }}</strong>
+            <span class="timeline-meta">{{ entree.user.nom }} — {{ entree.created_at.strftime("%d/%m/%Y à %H:%M") }}</span>
+        </div>
+        <p class="timeline-commentaire">
+            {% if entree.projet_id %}
+            <a class="table-link" href="{{ url_for('projets.detail', projet_id=entree.projet_id) }}">{{ entree.projet.reference if entree.projet else "Projet" }}</a>
+            {% elif entree.demande_id %}
+            <a class="table-link" href="{{ url_for('demandes.detail', demande_id=entree.demande_id) }}">{{ entree.demande.reference if entree.demande else "Demande" }}</a>
+            {% endif %}
+            {% if entree.commentaire %}— {{ entree.commentaire }}{% endif %}
+        </p>
+    </li>
+    {% endfor %}
+</ol>
+{% else %}
+<p class="text-muted">Aucune activité enregistrée.</p>
+{% endif %}
+{% endcall %}

@@ -1,0 +1,164 @@
+# Demande Dev deployment bundle
+
+This bundle deploys the application on a single Ubuntu server with Docker Compose:
+
+- `app`: Gunicorn/Flask application
+- `db`: PostgreSQL 17
+- `caddy`: HTTPS reverse proxy
+- `ollama`: optional AI assistant, disabled by default
+
+PostgreSQL and the app are only reachable on the internal Docker network. Caddy exposes ports `80` and `443`.
+
+## Requirements
+
+- Ubuntu 22.04, 24.04 or 26.04
+- Root or `sudo`
+- Internet access for Docker image and package downloads
+- A LAN IP address for the server
+- Ports `80` and `443` available
+- Optional later: a DNS name pointing to the server for public HTTPS
+
+## Install
+
+Transfer the bundle to the server, extract it, and run:
+
+```bash
+tar -xzf demande-dev-deploy-*.tar.gz
+cd demande-dev-deploy-*
+sudo ./deploy/install.sh
+```
+
+The installer:
+
+- installs Docker and the Compose plugin if needed
+- generates `.env` with a new `SECRET_KEY` and PostgreSQL password
+- uses the server's first LAN IP as `https://<LAN_IP>`
+- creates `deploy/data/livrables` and `deploy/data/backups`
+- builds and starts the stack
+- waits for `/health`
+- exports the Caddy internal root CA
+- installs a daily backup cron job at `02:30`
+
+At the end it prints the URL and the path to `deploy/caddy-root.crt`.
+
+## Access and certificate
+
+Open:
+
+```text
+https://<LAN_IP>
+```
+
+The certificate is issued by Caddy's local CA. Browsers will warn until the CA is trusted. Install `deploy/caddy-root.crt` in the trust store of client devices.
+
+If the detected IP is wrong, edit `deploy/.env`:
+
+```dotenv
+SITE_ADDRESS=https://<correct-address>
+APP_BASE_URL=https://<correct-address>
+```
+
+Then restart:
+
+```bash
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml up -d
+```
+
+## Firewall
+
+If UFW is active, allow SSH first, then HTTP/HTTPS:
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+```
+
+For LAN-only access, restrict `443` to the LAN subnet instead of allowing it globally.
+
+## Migrate current data
+
+On the current server, create a backup:
+
+```bash
+cd /home/maknrdev01/demande-dev
+./venv/bin/flask --app run.py sauvegarde
+```
+
+Transfer the generated ZIP from `instance/backups/` to the new server, then run:
+
+```bash
+sudo ./deploy/restore-backup.sh /path/to/demande-dev-*.zip
+```
+
+The restore script stops the app and Caddy, restores PostgreSQL, restores the `livrables` files, and restarts the stack. It replaces the target database.
+
+## Enable Ollama later
+
+The app works without Ollama, but assistant features will be unavailable.
+
+```bash
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml --profile ollama up -d
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml exec ollama ollama pull qwen2.5:7b
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml restart app
+```
+
+`OLLAMA_BASE_URL` is already set to `http://ollama:11434`. The model requires several GB of disk and enough RAM; CPU-only inference is slow.
+
+## Add a real domain later
+
+1. Point the domain's DNS A/AAAA record to the server.
+2. Open ports `80` and `443` publicly.
+3. Edit `deploy/.env`:
+
+```dotenv
+SITE_ADDRESS=https://demandes.example.com
+APP_BASE_URL=https://demandes.example.com
+ACME_EMAIL=admin@example.com
+CADDYFILE=./Caddyfile.public
+```
+
+4. Create the public Caddyfile:
+
+```bash
+cp deploy/Caddyfile.public.example deploy/Caddyfile.public
+```
+
+5. Restart Caddy:
+
+```bash
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml up -d --force-recreate caddy
+```
+
+Caddy will obtain a trusted Let's Encrypt certificate automatically. The internal CA file is no longer needed by clients.
+
+## Operations
+
+```bash
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml ps
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml logs -f app caddy
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml restart app
+```
+
+Backups are written to `deploy/data/backups` daily at `02:30`, with 14 days retained. Copy them off the server regularly.
+
+To update the application, transfer the new source bundle and rebuild:
+
+```bash
+sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml up -d --build
+```
+
+Alembic migrations run automatically when the app container starts.
+
+## SMTP
+
+SMTP is not configured in this bundle. Fill the `SMTP_*` values in `deploy/.env` when a relay is available, then restart `app`.
+
+## Security notes
+
+- Keep `deploy/.env` at mode `600`; it contains the database password and app secret.
+- PostgreSQL is not published on the host.
+- Caddy is the only service exposed on `80/443`.
+- The app container runs as UID `1000`; `deploy/data` must remain writable by that UID.
+- For public deployment, use a real domain and trusted certificate instead of the internal CA.

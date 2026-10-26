@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge %}
+
+{% block title %}Notifications - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker">Espace personnel</p>
+        <h1>Notifications</h1>
+        <p class="page-subtitle">Vos alertes internes : affectations, blocages, commentaires et avancées de projet.</p>
+    </div>
+    {% if notifications %}
+    <div class="page-actions">
+        <form action="{{ url_for('notifications.lire_tout') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-secondary" type="submit">Tout marquer comme lu</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+{% if notifications %}
+<ul class="notifications-liste">
+    {% for notification in notifications %}
+    <li class="notification{{ '' if notification.lu else ' notification-non-lue' }}">
+        <div class="notification-corps">
+            <p class="notification-message">{{ notification.message }}</p>
+            <p class="notification-meta">
+                {{ notification.created_at.strftime("%d/%m/%Y à %H:%M") }}
+                {% if notification.projet %}· Projet {{ notification.projet.reference }}{% endif %}
+                {% if notification.lu %}{{ badge("Lue", "neutral") }}{% else %}{{ badge("Non lue", "info") }}{% endif %}
+            </p>
+        </div>
+        <div class="notification-actions">
+            <a class="btn btn-secondary btn-sm" href="{{ url_for('notifications.ouvrir', notification_id=notification.id) }}">Ouvrir</a>
+            {% if not notification.lu %}
+            <form action="{{ url_for('notifications.lire', notification_id=notification.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="rediriger" value="liste">
+                <button class="btn btn-secondary btn-sm" type="submit">Marquer comme lue</button>
+            </form>
+            {% endif %}
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<section class="card">
+    <div class="card-body">
+        <p class="text-muted">Aucune notification pour le moment.</p>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

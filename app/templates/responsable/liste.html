@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon %}
+
+{% block title %}Espace Responsable IT - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Espace Responsable IT</h1>
+        <p class="page-subtitle">{{ demandes|length }} demande(s) soumise(s) à analyser ou déjà traitées.</p>
+    </div>
+</div>
+
+<section class="card filters-card">
+    <form method="get" class="filters">
+        <select class="form-input" name="statut">
+            <option value="">Tous les statuts</option>
+            {% for value, label in statut_choices %}
+            <option value="{{ value }}"{{ " selected" if filtre_statut == value }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrer</button>
+        <a class="btn btn-secondary" href="{{ url_for('responsable.liste') }}">Réinitialiser</a>
+    </form>
+</section>
+
+{% if demandes %}
+<section class="card">
+    <div class="card-body">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Référence</th>
+                        <th>Titre</th>
+                        <th>Demandeur</th>
+                        <th>Type</th>
+                        <th>Priorité</th>
+                        <th>Statut</th>
+                        <th>Soumise le</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in demandes %}
+                    <tr>
+                        <td class="mono" data-label="Référence">
+                            <a class="table-link" href="{{ url_for('demandes.detail', demande_id=d.id) }}">{{ d.reference }}</a>
+                        </td>
+                        <td data-label="Titre">{{ d.titre }}</td>
+                        <td data-label="Demandeur">{{ d.demandeur.nom }}</td>
+                        <td data-label="Type">{{ d.type_label }}</td>
+                        <td data-label="Priorité">{{ badge(d.priority_label, priority_variants.get(d.priorite, "neutral")) }}</td>
+                        <td data-label="Statut">{{ badge(d.status_label, status_variants.get(d.statut, "neutral")) }}</td>
+                        <td class="text-muted" data-label="Soumise le">
+                            {{ d.submitted_at.strftime("%d/%m/%Y") if d.submitted_at else "—" }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% else %}
+<section class="card">
+    <div class="empty-state">
+        <p>Aucune demande ne correspond à ce filtre.</p>
+        {% if filtre_statut %}
+        <a class="link-more" href="{{ url_for('responsable.liste') }}">Voir toutes les demandes</a>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

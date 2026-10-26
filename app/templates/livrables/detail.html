@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, card %}
+
+{% block title %}{{ livrable.titre }} - Livrable - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker mono">{{ projet.reference }} · Livrable #{{ livrable.id }}</p>
+        <h1>{{ livrable.titre }}</h1>
+        <div class="badges">
+            {{ badge(version.statut_label if version else "—", statut_variants.get(version.statut, "neutral") if version else "neutral") }}
+            {{ badge("Version " ~ version.numero, "info") if version else "" }}
+        </div>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">Retour au projet</a>
+        {% if peut_soumettre_version %}
+        <a class="btn btn-primary" href="{{ url_for('livrables.nouvelle_version', livrable_id=livrable.id) }}">Soumettre une nouvelle version</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if version and version.statut == "A_CORRIGER" %}
+<p class="alert alert-warning">
+    Des corrections ont été demandées : {{ version.commentaire_validation }}
+</p>
+{% endif %}
+
+<div class="dashboard-grid">
+    {% call card("Informations") %}
+    <dl class="meta-list">
+        <div>
+            <dt>Projet</dt>
+            <dd>
+                <a class="table-link mono" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ projet.reference }}</a>
+                — {{ projet.nom }}
+            </dd>
+        </div>
+        <div>
+            <dt>Auteur initial</dt>
+            <dd>{{ livrable.auteur.nom }}</dd>
+        </div>
+        <div>
+            <dt>Demandeur</dt>
+            <dd>{{ projet.demande.demandeur.nom }}</dd>
+        </div>
+        <div>
+            <dt>Soumis le</dt>
+            <dd>{{ livrable.created_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+        </div>
+        <div>
+            <dt>Versions</dt>
+            <dd>{{ livrable.nombre_versions }}</dd>
+        </div>
+    </dl>
+    {% endcall %}
+
+    {% call card("Dernière version", "Version " ~ version.numero if version else "Aucune version") %}
+    {% if version %}
+    <p class="text-muted">
+        Soumise par {{ version.auteur.nom }} le {{ version.created_at.strftime("%d/%m/%Y à %H:%M") }}.
+    </p>
+    {% if version.description %}
+    <p class="description">{{ version.description }}</p>
+    {% endif %}
+    {% if version.liens_internes %}
+    <div class="livrable-liens">
+        <p class="form-label">Liens internes</p>
+        <ul>
+            {% for lien in version.liens_internes %}
+            <li><a class="table-link" href="{{ lien }}">{{ lien }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    {% if version.fichier_stocke %}
+    <p class="livrable-fichier">
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('livrables.telecharger', livrable_id=livrable.id, version_id=version.id) }}">
+            Télécharger {{ version.fichier_nom_original }}
+        </a>
+        <span class="text-muted">{{ version.fichier_taille_lisible }} · {{ version.fichier_mime }}</span>
+    </p>
+    {% else %}
+    <p class="text-muted">Aucun fichier joint : livrable textuel et/ou liens internes.</p>
+    {% endif %}
+    {% else %}
+    <p class="text-muted">Aucune version disponible.</p>
+    {% endif %}
+    {% endcall %}
+</div>
+
+{% if peut_valider %}
+{% call card("Validation technique", "Acceptez le livrable ou demandez des corrections. Un commentaire est obligatoire pour demander des corrections.") %}
+<form method="post" action="{{ url_for('livrables.valider', livrable_id=livrable.id) }}">
+    {{ form_validation.hidden_tag() }}
+    <div class="form-group">
+        {{ form_validation.commentaire.label(class="form-label") }}
+        {{ form_validation.commentaire(class="form-input", rows="3", placeholder="Commentaire de validation ou motif des corrections...") }}
+        {% for error in form_validation.commentaire.errors %}
+        <p class="form-error">{{ error }}</p>
+        {% endfor %}
+    </div>
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit" name="decision" value="ACCEPTER">Accepter le livrable</button>
+        <button class="btn btn-danger" type="submit" name="decision" value="CORRIGER">Demander des corrections</button>
+    </div>
+</form>
+{% endcall %}
+{% endif %}
+
+{% if peut_valider_demandeur %}
+{% call card("Validation du demandeur", "La validation technique est terminée. Vous pouvez accepter la livraison.") %}
+<form method="post" action="{{ url_for('livrables.valider_demandeur', livrable_id=livrable.id) }}">
+    {{ form_demandeur.hidden_tag() }}
+    <div class="form-group">
+        {{ form_demandeur.commentaire.label(class="form-label") }}
+        {{ form_demandeur.commentaire(class="form-input", rows="3", placeholder="Commentaire facultatif...") }}
+        {% for error in form_demandeur.commentaire.errors %}
+        <p class="form-error">{{ error }}</p>
+        {% endfor %}
+    </div>
+    <div class="form-actions">
+        {{ form_demandeur.submit(class="btn btn-primary") }}
+    </div>
+</form>
+{% endcall %}
+{% endif %}
+
+{% call card("Historique des versions et décisions", "Toutes les versions et décisions sont conservées.") %}
+{% if livrable.versions %}
+<ol class="timeline">
+    {% for v in livrable.versions %}
+    <li class="timeline-item">
+        <div class="timeline-head">
+            <strong>Version {{ v.numero }} — {{ v.statut_label }}</strong>
+            <span class="timeline-meta">{{ v.auteur.nom }} — {{ v.created_at.strftime("%d/%m/%Y à %H:%M") }}</span>
+        </div>
+        <p class="timeline-transition">
+            {{ badge(v.statut_label, statut_variants.get(v.statut, "neutral")) }}
+            {% if v.fichier_stocke %}
+            <a class="table-link" href="{{ url_for('livrables.telecharger', livrable_id=livrable.id, version_id=v.id) }}">{{ v.fichier_nom_original }}</a>
+            <span class="text-muted">({{ v.fichier_taille_lisible }})</span>
+            {% else %}
+            <span class="text-muted">Sans fichier joint</span>
+            {% endif %}
+        </p>
+        {% if v.description %}
+        <p class="timeline-commentaire">{{ v.description }}</p>
+        {% endif %}
+        {% if v.liens_internes %}
+        <p class="timeline-commentaire">
+            Liens :
+            {% for lien in v.liens_internes %}
+            <a class="table-link" href="{{ lien }}">{{ lien }}</a>{{ " · " if not loop.last }}
+            {% endfor %}
+        </p>
+        {% endif %}
+        {% if v.commentaire_validation %}
+        <p class="timeline-commentaire">
+            <strong>Commentaire de validation :</strong> {{ v.commentaire_validation }}
+        </p>
+        {% endif %}
+        {% if v.valide_par %}
+        <p class="text-muted">
+            Décision de {{ v.valide_par.nom }}
+            {% if v.valide_le %}le {{ v.valide_le.strftime("%d/%m/%Y à %H:%M") }}{% endif %}.
+        </p>
+        {% endif %}
+        {% if v.demandeur_a_valide %}
+        <p class="text-muted">
+            Livraison validée par {{ v.demandeur.nom }}
+            le {{ v.demandeur_valide_le.strftime("%d/%m/%Y à %H:%M") }}
+            {% if v.commentaire_demandeur %}— {{ v.commentaire_demandeur }}{% endif %}.
+        </p>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ol>
+{% else %}
+<p class="text-muted">Aucune version soumise.</p>
+{% endif %}
+{% endcall %}
+{% endblock %}

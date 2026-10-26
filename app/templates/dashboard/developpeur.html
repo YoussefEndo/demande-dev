@@ -1,0 +1,176 @@
+{% from "macros.html" import icon, badge, card, stat_card %}
+
+<div class="page-header">
+    <div>
+        <h1>Tableau de bord</h1>
+        <p class="page-subtitle">Vos projets, tâches et livrables.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">Voir mes projets</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    {% for stat in stats %}
+    {{ stat_card(stat.label, stat.value, stat.icon) }}
+    {% endfor %}
+</div>
+
+<div class="dashboard-grid">
+    {% call card("Mes projets", "Projets auxquels vous êtes affecté.") %}
+    {% if projets %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Référence</th>
+                    <th>Projet</th>
+                    <th>Statut</th>
+                    <th>Progression</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for projet in projets %}
+                <tr>
+                    <td class="mono" data-label="Référence">
+                        <a class="table-link" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ projet.reference }}</a>
+                    </td>
+                    <td data-label="Projet">{{ projet.nom }}</td>
+                    <td data-label="Statut">{{ badge(projet.status_label, projet_statut_variants.get(projet.statut, "neutral")) }}</td>
+                    <td data-label="Progression">
+                        <div class="table-progression">
+                            <div class="progression-barre">
+                                <div class="progression-remplissage" style="width: {{ projet.progression }}%"></div>
+                            </div>
+                            <span>{{ projet.progression }} %</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>Aucun projet ne vous est affecté pour le moment.</p>
+    </div>
+    {% endif %}
+    {% endcall %}
+
+    {% call card("Mes dernières tâches", "Accédez directement à la tâche depuis son projet.") %}
+    {% if taches %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Tâche</th>
+                    <th>Projet</th>
+                    <th>Statut</th>
+                    <th>Priorité</th>
+                    <th>Échéance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tache in taches %}
+                <tr>
+                    <td data-label="Tâche">
+                        <a class="table-link" href="{{ url_for('projets.detail', projet_id=tache.projet_id) }}#tache-{{ tache.id }}">{{ tache.titre }}</a>
+                    </td>
+                    <td data-label="Projet">{{ tache.projet.reference }}</td>
+                    <td data-label="Statut">{{ badge(tache.statut_label, tache_statut_variants.get(tache.statut, "neutral")) }}</td>
+                    <td data-label="Priorité">{{ badge(tache.priority_label, tache_priority_variants.get(tache.priorite, "neutral")) }}</td>
+                    <td class="text-muted" data-label="Échéance">
+                        {{ tache.date_limite.strftime("%d/%m/%Y") if tache.date_limite else "—" }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted">Aucune tâche ne vous est assignée.</p>
+    {% endif %}
+    {% endcall %}
+</div>
+
+<div class="dashboard-grid">
+    {% call card("Tâches en retard", "Tâches dont l'échéance est dépassée.") %}
+    {% if taches_retard %}
+    <ul class="dashboard-list">
+        {% for tache in taches_retard %}
+        <li class="dashboard-list-item">
+            <div>
+                <a class="table-link" href="{{ url_for('projets.detail', projet_id=tache.projet_id) }}#tache-{{ tache.id }}">{{ tache.titre }}</a>
+                <p class="activity-meta">{{ tache.projet.reference }}</p>
+            </div>
+            <span class="text-muted">{{ tache.date_limite.strftime("%d/%m/%Y") }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted">Aucune tâche en retard.</p>
+    {% endif %}
+    {% endcall %}
+
+    {% call card("Tâches bloquées", "Tâches que vous avez signalées comme bloquées.") %}
+    {% if taches_bloquees %}
+    <ul class="dashboard-list">
+        {% for tache in taches_bloquees %}
+        <li class="dashboard-list-item">
+            <div>
+                <a class="table-link" href="{{ url_for('projets.detail', projet_id=tache.projet_id) }}#tache-{{ tache.id }}">{{ tache.titre }}</a>
+                <p class="activity-meta">{{ tache.projet.reference }} — {{ tache.blocage_motif }}</p>
+            </div>
+            {{ badge("Bloquée", "danger") }}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted">Aucune tâche bloquée.</p>
+    {% endif %}
+    {% endcall %}
+</div>
+
+<div class="dashboard-grid">
+    {% call card("Livrables à traiter", "Livrables en attente de validation ou à corriger sur vos projets.") %}
+    {% if livrables %}
+    <ul class="dashboard-list">
+        {% for version in livrables %}
+        <li class="dashboard-list-item">
+            <div>
+                <a class="table-link" href="{{ url_for('livrables.detail', livrable_id=version.livrable_id) }}">{{ version.livrable.titre }}</a>
+                <p class="activity-meta">
+                    {{ version.livrable.projet.reference }} · version {{ version.numero }}
+                </p>
+            </div>
+            {{ badge(version.statut_label, livrable_statut_variants.get(version.statut, "neutral")) }}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted">Aucun livrable à traiter.</p>
+    {% endif %}
+    {% endcall %}
+
+    {% call card("Dernières notifications", "Les notifications qui vous sont destinées.") %}
+    {% if notifications %}
+    <ul class="dashboard-list">
+        {% for notification in notifications %}
+        <li class="dashboard-list-item">
+            <div>
+                {% if notification.lien %}
+                <a class="table-link" href="{{ notification.lien }}">{{ notification.message }}</a>
+                {% else %}
+                <span>{{ notification.message }}</span>
+                {% endif %}
+                <p class="activity-meta">{{ notification.created_at.strftime("%d/%m/%Y à %H:%M") }}{% if not notification.lu %} · Non lue{% endif %}</p>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <a class="link-more" href="{{ url_for('notifications.liste') }}">Voir toutes les notifications</a>
+    {% else %}
+    <p class="text-muted">Aucune notification.</p>
+    {% endif %}
+    {% endcall %}
+</div>

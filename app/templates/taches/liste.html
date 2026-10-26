@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, pagination_nav %}
+
+{% block title %}Tâches - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set a_des_filtres = filtres.q or filtres.statut or filtres.priorite or filtres.assigne or filtres.date_limite or filtres.retard or filtres.bloquee %}
+
+<div class="page-header">
+    <div>
+        <h1>Tâches</h1>
+        <p class="page-subtitle">{{ pagination.total }} tâche(s) au total.</p>
+    </div>
+</div>
+
+<section class="card filters-card">
+    <form method="get" class="filters">
+        <input class="form-input filters-search" type="search" name="q" value="{{ filtres.q }}" placeholder="Rechercher (titre, description, projet, assigné)">
+        <select class="form-input" name="statut">
+            <option value="">Tous les statuts</option>
+            {% for value, label in statut_choices %}
+            <option value="{{ value }}"{{ " selected" if filtres.statut == value }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select class="form-input" name="priorite">
+            <option value="">Toutes les priorités</option>
+            {% for value, label in priorite_choices %}
+            <option value="{{ value }}"{{ " selected" if filtres.priorite == value }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select class="form-input" name="assigne">
+            <option value="">Tous les développeurs</option>
+            {% for dev in assigne_choices %}
+            <option value="{{ dev.id }}"{{ " selected" if filtres.assigne_id == dev.id }}>{{ dev.nom }}</option>
+            {% endfor %}
+        </select>
+        <input class="form-input" type="date" name="date_limite" value="{{ filtres.date_limite.isoformat() if filtres.date_limite else '' }}" aria-label="Date limite au plus tard" title="Afficher les tâches dont l'échéance est au plus tard à cette date">
+        <label class="filters-check">
+            <input type="checkbox" name="retard" value="1"{{ " checked" if filtres.retard }}>
+            <span>En retard</span>
+        </label>
+        <label class="filters-check">
+            <input type="checkbox" name="bloquee" value="1"{{ " checked" if filtres.bloquee }}>
+            <span>Bloquées</span>
+        </label>
+        <button class="btn btn-secondary" type="submit">Filtrer</button>
+        <a class="btn btn-secondary" href="{{ url_for('recherche.taches') }}">Réinitialiser</a>
+    </form>
+</section>
+
+{% if taches %}
+<section class="card">
+    <div class="card-body">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Tâche</th>
+                        <th>Projet</th>
+                        <th>Assignée à</th>
+                        <th>Statut</th>
+                        <th>Priorité</th>
+                        <th>Échéance</th>
+                        <th>Dernière mise à jour</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tache in taches %}
+                    <tr>
+                        <td data-label="Tâche">
+                            <a class="table-link" href="{{ url_for('projets.detail', projet_id=tache.projet_id) }}#tache-{{ tache.id }}">{{ tache.titre }}</a>
+                        </td>
+                        <td class="mono" data-label="Projet">
+                            <a class="table-link" href="{{ url_for('projets.detail', projet_id=tache.projet_id) }}">{{ tache.projet.reference }}</a>
+                        </td>
+                        <td data-label="Assignée à">{{ tache.assigne.nom if tache.assigne else "Non assignée" }}</td>
+                        <td data-label="Statut">{{ badge(tache.statut_label, tache_statut_variants.get(tache.statut, "neutral")) }}</td>
+                        <td data-label="Priorité">{{ badge(tache.priority_label, tache_priority_variants.get(tache.priorite, "neutral")) }}</td>
+                        <td data-label="Échéance">
+                            <div class="badges">
+                                <span class="text-muted">{{ tache.date_limite.strftime("%d/%m/%Y") if tache.date_limite else "—" }}</span>
+                                {% if tache.en_retard %}{{ badge("En retard", "danger") }}{% endif %}
+                                {% if tache.bloque %}{{ badge("Bloquée", "danger") }}{% endif %}
+                            </div>
+                        </td>
+                        <td class="text-muted" data-label="Dernière mise à jour">{{ tache.updated_at.strftime("%d/%m/%Y") }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ pagination_nav(pagination, "recherche.taches", params_pagination) }}
+    </div>
+</section>
+{% else %}
+<section class="card">
+    <div class="empty-state">
+        {% if a_des_filtres %}
+        <p>Aucune tâche ne correspond à ces filtres.</p>
+        <a class="link-more" href="{{ url_for('recherche.taches') }}">Réinitialiser les filtres</a>
+        {% else %}
+        <p>Aucune tâche à afficher.</p>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

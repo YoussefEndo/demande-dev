@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge %}
+
+{% block title %}Modifier {{ demande.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set est_demandeur = current_user.role == "DEMANDEUR" %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker mono">{{ demande.reference }}</p>
+        <h1>{{ "Répondre à la demande de clarification" if demande.statut == "A_CLARIFIER" else "Modifier le brouillon" }}</h1>
+        <p class="page-subtitle">Enregistrez vos modifications ou soumettez la demande quand elle est prête.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('demandes.detail', demande_id=demande.id) }}">Annuler</a>
+    </div>
+</div>
+
+{% if demande.statut == "A_CLARIFIER" %}
+<section class="alert alert-info decision-banner">
+    <p>L'équipe IT attend des précisions. Consultez les éléments demandés dans l'historique de la demande, complétez la description puis renvoyez la demande.</p>
+</section>
+{% endif %}
+
+<section class="card form-card">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.titre.label(class="form-label") }}
+                {{ form.titre(class="form-input", autocomplete="off") }}
+                {% for error in form.titre.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            {% if not est_demandeur %}
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.type_demande.label(class="form-label") }}
+                    {{ form.type_demande(class="form-input") }}
+                    {% for error in form.type_demande.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                <div class="form-group">
+                    {{ form.priorite.label(class="form-label") }}
+                    {{ form.priorite(class="form-input") }}
+                    {% for error in form.priorite.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                {{ form.description.label(class="form-label") }}
+                {{ form.description(class="form-input form-textarea", rows=8) }}
+                {% for error in form.description.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+                <p class="form-help">La description est obligatoire pour soumettre la demande.</p>
+            </div>
+
+            {% if est_demandeur %}
+            <details class="advanced-options"{% if form.type_demande.errors or form.priorite.errors %} open{% endif %}>
+                <summary>Options avancées (type et priorité)</summary>
+                <div class="advanced-options-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            {{ form.type_demande.label(class="form-label") }}
+                            {{ form.type_demande(class="form-input") }}
+                            {% for error in form.type_demande.errors %}
+                            <p class="form-error">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.priorite.label(class="form-label") }}
+                            {{ form.priorite(class="form-input") }}
+                            {% for error in form.priorite.errors %}
+                            <p class="form-error">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </details>
+            {% endif %}
+
+            <div class="form-actions">
+                {{ form.save_draft(class="btn btn-secondary") }}
+                {{ form.submit_request(class="btn btn-primary") }}
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

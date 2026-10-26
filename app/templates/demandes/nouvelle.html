@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Nouvelle demande - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set est_demandeur = current_user.role == "DEMANDEUR" %}
+<div class="page-header">
+    <div>
+        <h1>Nouvelle demande</h1>
+        <p class="page-subtitle">Décrivez votre besoin puis enregistrez-le en brouillon ou soumettez-le directement.</p>
+    </div>
+    {% if est_demandeur %}
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('assistant.liste') }}">Besoin d'aide pour rédiger ?</a>
+    </div>
+    {% endif %}
+</div>
+
+{% if demandes_similaires %}
+<section class="alert alert-warning" role="alert">
+    <strong>Demande similaire détectée.</strong>
+    <p>Une demande avec le même titre est déjà en cours. Consultez-la avant de créer un doublon.</p>
+    <ul>
+        {% for similaire in demandes_similaires %}
+        <li>
+            <a href="{{ url_for('demandes.detail', demande_id=similaire.id) }}">{{ similaire.titre }}</a>
+            — {{ similaire.reference }} ({{ status_labels.get(similaire.statut, similaire.statut) }})
+        </li>
+        {% endfor %}
+    </ul>
+    <p>Si votre besoin est différent, cliquez à nouveau sur « Soumettre la demande » pour confirmer.</p>
+</section>
+{% endif %}
+
+<section class="card form-card">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.titre.label(class="form-label") }}
+                {{ form.titre(class="form-input", placeholder="Ex. Export CSV des rapports mensuels", autocomplete="off") }}
+                {% for error in form.titre.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            {% if not est_demandeur %}
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.type_demande.label(class="form-label") }}
+                    {{ form.type_demande(class="form-input") }}
+                    {% for error in form.type_demande.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                <div class="form-group">
+                    {{ form.priorite.label(class="form-label") }}
+                    {{ form.priorite(class="form-input") }}
+                    {% for error in form.priorite.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                {{ form.description.label(class="form-label") }}
+                {{ form.description(class="form-input form-textarea", rows=8, placeholder="Contexte, objectif, critères d'acceptation...") }}
+                {% for error in form.description.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+                <p class="form-help">La description est obligatoire pour soumettre la demande. Décrivez votre besoin avec vos mots, sans jargon.</p>
+            </div>
+
+            {% if est_demandeur %}
+            <details class="advanced-options"{% if form.type_demande.errors or form.priorite.errors %} open{% endif %}>
+                <summary>Options avancées (type et priorité)</summary>
+                <div class="advanced-options-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            {{ form.type_demande.label(class="form-label") }}
+                            {{ form.type_demande(class="form-input") }}
+                            {% for error in form.type_demande.errors %}
+                            <p class="form-error">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.priorite.label(class="form-label") }}
+                            {{ form.priorite(class="form-input") }}
+                            {% for error in form.priorite.errors %}
+                            <p class="form-error">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <p class="form-help">Des valeurs par défaut sont proposées. L'équipe IT pourra les ajuster lors de l'analyse.</p>
+                </div>
+            </details>
+            {% endif %}
+
+            <div class="form-actions">
+                {{ form.save_draft(class="btn btn-secondary") }}
+                {{ form.submit_request(class="btn btn-primary") }}
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

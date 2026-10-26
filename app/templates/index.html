@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Accueil - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>{{ parametres_app.nom_application }}</h1>
+    <p>Bienvenue sur la plateforme de demandes de développement.</p>
+    <p class="info">L'application Flask est opérationnelle.</p>
+</section>
+{% endblock %}

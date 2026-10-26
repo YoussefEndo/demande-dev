@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, card %}
+
+{% block title %}Réinitialiser le mot de passe - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker">Administration</p>
+        <h1>Réinitialiser le mot de passe</h1>
+        <p class="page-subtitle">Définissez un nouveau mot de passe pour {{ utilisateur.nom }}.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Retour à la liste</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateur_modifier', user_id=utilisateur.id) }}">Modifier le compte</a>
+    </div>
+</div>
+
+{% call card("Compte concerné") %}
+<dl class="meta-list">
+    <div>
+        <dt>Nom</dt>
+        <dd>{{ utilisateur.nom }}</dd>
+    </div>
+    <div>
+        <dt>Identifiant</dt>
+        <dd class="mono">{{ utilisateur.username }}</dd>
+    </div>
+    <div>
+        <dt>Email</dt>
+        <dd>{{ utilisateur.email }}</dd>
+    </div>
+    <div>
+        <dt>Statut</dt>
+        <dd>{% if utilisateur.actif %}{{ badge("Actif", "success") }}{% else %}{{ badge("Désactivé", "danger") }}{% endif %}</dd>
+    </div>
+</dl>
+{% endcall %}
+
+<section class="card form-card">
+    <div class="card-body">
+        <p class="form-help">L'ancien mot de passe n'est jamais affiché ni enregistré en clair. Le nouveau mot de passe est stocké sous forme de hash.</p>
+        <form method="post" novalidate data-confirm="Réinitialiser le mot de passe de {{ utilisateur.nom }} ?">
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.password.label(class="form-label") }}
+                {{ form.password(class="form-input", autocomplete="new-password") }}
+                {% for error in form.password.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+                <p class="form-help">10 caractères minimum, avec au moins une lettre et un chiffre.</p>
+            </div>
+
+            <div class="form-group">
+                {{ form.confirm.label(class="form-label") }}
+                {{ form.confirm(class="form-input", autocomplete="new-password") }}
+                {% for error in form.confirm.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="form-actions">
+                {{ form.submit(class="btn btn-primary") }}
+                <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

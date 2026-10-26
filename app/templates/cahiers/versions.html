@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge %}
+
+{% block title %}Versions du cahier des charges - {{ cahier.demande.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker">Cahier des charges · historique</p>
+        <h1>{{ cahier.demande.titre }}</h1>
+        <div class="badges">
+            {{ badge(cahier.version_label, "info") }}
+            <a class="badge badge-neutral" href="{{ url_for('demandes.detail', demande_id=cahier.demande.id) }}">
+                Demande {{ cahier.demande.reference }}
+            </a>
+        </div>
+        <p class="page-subtitle">Une version est enregistrée à chaque confirmation du cahier des charges.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('cahier.detail', cahier_id=cahier.id) }}">Retour au cahier</a>
+    </div>
+</div>
+
+<section class="card">
+    {% if cahier.versions %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Version</th>
+                <th>Confirmée le</th>
+                <th>Auteur</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for version in cahier.versions %}
+            <tr>
+                <td data-label="Version">Version {{ version.numero }}</td>
+                <td data-label="Confirmée le">{{ version.created_at.strftime("%d/%m/%Y à %H:%M") }}</td>
+                <td data-label="Auteur">{{ version.auteur.nom }}</td>
+                <td data-label="Actions">
+                    <a class="table-link" href="{{ url_for('cahier.version_detail', cahier_id=cahier.id, numero=version.numero) }}">Consulter</a>
+                    ·
+                    <a class="table-link" href="{{ url_for('cahier.export_pdf_version', cahier_id=cahier.id, numero=version.numero) }}" target="_blank" rel="noopener">PDF</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted">Aucune version confirmée pour le moment.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, card %}
+
+{% set edition = livrable is not none %}
+{% block title %}{{ "Nouvelle version" if edition else "Nouveau livrable" }} - {{ projet.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="page-kicker mono">{{ projet.reference }}</p>
+        <h1>{{ "Soumettre une nouvelle version" if edition else "Soumettre un livrable" }}</h1>
+        <p class="page-subtitle">{{ projet.nom }}</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">Retour au projet</a>
+    </div>
+</div>
+
+{% if edition and version_precedente and version_precedente.statut == "A_CORRIGER" %}
+<div class="dashboard-grid">
+    {% call card("Corrections demandées (version " ~ version_precedente.numero ~ ")") %}
+    <p class="description">{{ version_precedente.commentaire_validation }}</p>
+    <p class="text-muted">
+        Demandées par {{ version_precedente.valide_par.nom }}
+        {% if version_precedente.valide_le %}le {{ version_precedente.valide_le.strftime("%d/%m/%Y à %H:%M") }}{% endif %}.
+    </p>
+    {% endcall %}
+</div>
+{% endif %}
+
+{% call card("Détails du livrable", "Un fichier est facultatif : un livrable peut être composé uniquement de texte et de liens internes.") %}
+<form method="post" enctype="multipart/form-data" novalidate>
+    {{ form.hidden_tag() }}
+
+    {% if not edition %}
+    <div class="form-group">
+        {{ form.titre.label(class="form-label") }}
+        {{ form.titre(class="form-input", placeholder="Ex. : Version finale de l'API", maxlength="150") }}
+        {% for error in form.titre.errors %}
+        <p class="form-error">{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="form-group">
+        {{ form.description.label(class="form-label") }}
+        {{ form.description(class="form-input", rows="6", placeholder="Décrivez le contenu du livrable, les changements et les points à vérifier...") }}
+        {% for error in form.description.errors %}
+        <p class="form-error">{{ error }}</p>
+        {% endfor %}
+    </div>
+
+    <div class="form-group">
+        {{ form.liens.label(class="form-label") }}
+        {{ form.liens(class="form-input", rows="3", placeholder="/projets/12\n/demandes/8") }}
+        <p class="form-help">Un chemin interne par ligne, commençant par « / ». Les URL externes sont refusées.</p>
+        {% for error in form.liens.errors %}
+        <p class="form-error">{{ error }}</p>
+        {% endfor %}
+    </div>
+
+    <div class="form-group">
+        {{ form.fichier.label(class="form-label") }}
+        {{ form.fichier(class="form-input") }}
+        <p class="form-help">
+            Formats acceptés : PDF, DOCX, XLSX, CSV, ZIP, images et fichiers de code usuels.
+            Taille maximale : {{ (limite_taille_fichiers / 1024 / 1024)|round(1) }} Mo.
+            Le fichier est stocké de façon sécurisée et n'est jamais exécuté.
+        </p>
+        {% for error in form.fichier.errors %}
+        <p class="form-error">{{ error }}</p>
+        {% endfor %}
+    </div>
+
+    <div class="form-actions">
+        {{ form.submit(class="btn btn-primary") }}
+        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">Annuler</a>
+    </div>
+</form>
+{% endcall %}
+{% endblock %}
