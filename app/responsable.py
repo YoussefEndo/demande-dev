@@ -18,8 +18,8 @@ from app.permissions import role_required
 
 responsable = Blueprint("responsable", __name__, url_prefix="/responsable")
 
-ESPACE_ROLES = (Role.RESPONSABLE_IT, Role.ADMIN)
-ANALYSE_ROLES = (Role.RESPONSABLE_IT,)
+ESPACE_ROLES = (Role.ADMIN,)
+ANALYSE_ROLES = (Role.ADMIN,)
 
 
 def get_demande_analysable(demande_id):
@@ -144,14 +144,6 @@ def demander_clarification(demande_id):
 def approuver(demande_id):
     demande = get_demande_analysable(demande_id)
     if transition_bloquee(demande, Status.APPROUVEE):
-        return redirection_detail(demande)
-
-    manques = demande.manques_approbation
-    if manques:
-        flash(
-            "Approbation impossible, il manque : " + " ; ".join(manques) + ".",
-            "error",
-        )
         return redirection_detail(demande)
 
     appliquer_transition(

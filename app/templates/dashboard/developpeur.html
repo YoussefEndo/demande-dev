@@ -2,11 +2,11 @@
 
 <div class="page-header">
     <div>
-        <h1>Tableau de bord</h1>
-        <p class="page-subtitle">Vos projets, tâches et livrables.</p>
+        <h1>{{ t("Tableau de bord") }}</h1>
+        <p class="page-subtitle">{{ t("Vos projets, tâches et livrables.") }}</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">Voir mes projets</a>
+        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">{{ t("Voir mes projets") }}</a>
     </div>
 </div>
 
@@ -17,27 +17,27 @@
 </div>
 
 <div class="dashboard-grid">
-    {% call card("Mes projets", "Projets auxquels vous êtes affecté.") %}
+    {% call card(t("Mes projets"), t("Projets auxquels vous êtes affecté.")) %}
     {% if projets %}
     <div class="table-wrap">
         <table class="table">
             <thead>
                 <tr>
-                    <th>Référence</th>
-                    <th>Projet</th>
-                    <th>Statut</th>
-                    <th>Progression</th>
+                    <th scope="col">{{ t("Référence") }}</th>
+                    <th scope="col">{{ t("Projet") }}</th>
+                    <th scope="col">{{ t("Statut") }}</th>
+                    <th scope="col">{{ t("Progression") }}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for projet in projets %}
                 <tr>
-                    <td class="mono" data-label="Référence">
+                    <td class="mono" data-label="{{ t('Référence') }}">
                         <a class="table-link" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ projet.reference }}</a>
                     </td>
-                    <td data-label="Projet">{{ projet.nom }}</td>
-                    <td data-label="Statut">{{ badge(projet.status_label, projet_statut_variants.get(projet.statut, "neutral")) }}</td>
-                    <td data-label="Progression">
+                    <td data-label="{{ t('Projet') }}">{{ projet.nom }}</td>
+                    <td data-label="{{ t('Statut') }}">{{ badge(projet.status_label, projet_statut_variants.get(projet.statut, "neutral")) }}</td>
+                    <td data-label="{{ t('Progression') }}">
                         <div class="table-progression">
                             <div class="progression-barre">
                                 <div class="progression-remplissage" style="width: {{ projet.progression }}%"></div>
@@ -52,34 +52,34 @@
     </div>
     {% else %}
     <div class="empty-state">
-        <p>Aucun projet ne vous est affecté pour le moment.</p>
+        <p>{{ t("Aucun projet ne vous est affecté pour le moment.") }}</p>
     </div>
     {% endif %}
     {% endcall %}
 
-    {% call card("Mes dernières tâches", "Accédez directement à la tâche depuis son projet.") %}
+    {% call card(t("Mes dernières tâches"), t("Accédez directement à la tâche depuis son projet.")) %}
     {% if taches %}
     <div class="table-wrap">
         <table class="table">
             <thead>
                 <tr>
-                    <th>Tâche</th>
-                    <th>Projet</th>
-                    <th>Statut</th>
-                    <th>Priorité</th>
-                    <th>Échéance</th>
+                    <th scope="col">{{ t("Tâche") }}</th>
+                    <th scope="col">{{ t("Projet") }}</th>
+                    <th scope="col">{{ t("Statut") }}</th>
+                    <th scope="col">{{ t("Priorité") }}</th>
+                    <th scope="col">{{ t("Échéance") }}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for tache in taches %}
                 <tr>
-                    <td data-label="Tâche">
+                    <td data-label="{{ t('Tâche') }}">
                         <a class="table-link" href="{{ url_for('projets.detail', projet_id=tache.projet_id) }}#tache-{{ tache.id }}">{{ tache.titre }}</a>
                     </td>
-                    <td data-label="Projet">{{ tache.projet.reference }}</td>
-                    <td data-label="Statut">{{ badge(tache.statut_label, tache_statut_variants.get(tache.statut, "neutral")) }}</td>
-                    <td data-label="Priorité">{{ badge(tache.priority_label, tache_priority_variants.get(tache.priorite, "neutral")) }}</td>
-                    <td class="text-muted" data-label="Échéance">
+                    <td data-label="{{ t('Projet') }}">{{ tache.projet.reference }}</td>
+                    <td data-label="{{ t('Statut') }}">{{ badge(tache.statut_label, tache_statut_variants.get(tache.statut, "neutral")) }}</td>
+                    <td data-label="{{ t('Priorité') }}">{{ badge(tache.priority_label, tache_priority_variants.get(tache.priorite, "neutral")) }}</td>
+                    <td class="text-muted" data-label="{{ t('Échéance') }}">
                         {{ tache.date_limite.strftime("%d/%m/%Y") if tache.date_limite else "—" }}
                     </td>
                 </tr>
@@ -88,13 +88,13 @@
         </table>
     </div>
     {% else %}
-    <p class="text-muted">Aucune tâche ne vous est assignée.</p>
+    <p class="text-muted">{{ t("Aucune tâche ne vous est assignée.") }}</p>
     {% endif %}
     {% endcall %}
 </div>
 
 <div class="dashboard-grid">
-    {% call card("Tâches en retard", "Tâches dont l'échéance est dépassée.") %}
+    {% call card(t("Tâches en retard"), t("Tâches dont l'échéance est dépassée.")) %}
     {% if taches_retard %}
     <ul class="dashboard-list">
         {% for tache in taches_retard %}
@@ -108,11 +108,11 @@
         {% endfor %}
     </ul>
     {% else %}
-    <p class="text-muted">Aucune tâche en retard.</p>
+    <p class="text-muted">{{ t("Aucune tâche en retard.") }}</p>
     {% endif %}
     {% endcall %}
 
-    {% call card("Tâches bloquées", "Tâches que vous avez signalées comme bloquées.") %}
+    {% call card(t("Tâches bloquées"), t("Tâches que vous avez signalées comme bloquées.")) %}
     {% if taches_bloquees %}
     <ul class="dashboard-list">
         {% for tache in taches_bloquees %}
@@ -121,18 +121,18 @@
                 <a class="table-link" href="{{ url_for('projets.detail', projet_id=tache.projet_id) }}#tache-{{ tache.id }}">{{ tache.titre }}</a>
                 <p class="activity-meta">{{ tache.projet.reference }} — {{ tache.blocage_motif }}</p>
             </div>
-            {{ badge("Bloquée", "danger") }}
+            {{ badge(t("Bloquée"), "danger") }}
         </li>
         {% endfor %}
     </ul>
     {% else %}
-    <p class="text-muted">Aucune tâche bloquée.</p>
+    <p class="text-muted">{{ t("Aucune tâche bloquée.") }}</p>
     {% endif %}
     {% endcall %}
 </div>
 
 <div class="dashboard-grid">
-    {% call card("Livrables à traiter", "Livrables en attente de validation ou à corriger sur vos projets.") %}
+    {% call card(t("Livrables à traiter"), t("Livrables en attente de validation ou à corriger sur vos projets.")) %}
     {% if livrables %}
     <ul class="dashboard-list">
         {% for version in livrables %}
@@ -148,11 +148,11 @@
         {% endfor %}
     </ul>
     {% else %}
-    <p class="text-muted">Aucun livrable à traiter.</p>
+    <p class="text-muted">{{ t("Aucun livrable à traiter.") }}</p>
     {% endif %}
     {% endcall %}
 
-    {% call card("Dernières notifications", "Les notifications qui vous sont destinées.") %}
+    {% call card(t("Dernières notifications"), t("Les notifications qui vous sont destinées.")) %}
     {% if notifications %}
     <ul class="dashboard-list">
         {% for notification in notifications %}
@@ -163,14 +163,14 @@
                 {% else %}
                 <span>{{ notification.message }}</span>
                 {% endif %}
-                <p class="activity-meta">{{ notification.created_at.strftime("%d/%m/%Y à %H:%M") }}{% if not notification.lu %} · Non lue{% endif %}</p>
+                <p class="activity-meta">{{ format_datetime(notification.created_at) }}{% if not notification.lu %} · {{ t("Non lue") }}{% endif %}</p>
             </div>
         </li>
         {% endfor %}
     </ul>
-    <a class="link-more" href="{{ url_for('notifications.liste') }}">Voir toutes les notifications</a>
+    <a class="link-more" href="{{ url_for('notifications.liste') }}">{{ t("Voir toutes les notifications") }}</a>
     {% else %}
-    <p class="text-muted">Aucune notification.</p>
+    <p class="text-muted">{{ t("Aucune notification.") }}</p>
     {% endif %}
     {% endcall %}
 </div>

@@ -20,7 +20,7 @@ PDF = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF"
 def creer_contexte(app, create_user, create_demande, statut=ProjetStatus.EN_DEVELOPPEMENT):
     demandeur_id = create_user(email="client@test.fr", nom="Claire Client")
     responsable_id = create_user(
-        email="responsable@test.fr", nom="Rémi Responsable", role=Role.RESPONSABLE_IT
+        email="responsable@test.fr", nom="Rémi Responsable", role=Role.ADMIN
     )
     dev_id = create_user(email="dev@test.fr", nom="Karl Dev", role=Role.DEVELOPPEUR)
     autre_dev_id = create_user(

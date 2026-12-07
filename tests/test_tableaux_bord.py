@@ -109,13 +109,13 @@ def demandes_par_statut(app):
         return dict(rows)
 
 
-class TestDashboardResponsable:
+class TestDashboardAdminOperations:
     def test_indicateurs_reels_et_activite(
         self, client, app, create_user, create_demande, login
     ):
         demandeur_id = create_user(email="client@test.fr")
         responsable_id = create_user(
-            email="resp@test.fr", role=Role.RESPONSABLE_IT
+            email="resp@test.fr", role=Role.ADMIN
         )
         dev_id = create_user(
             email="dev@test.fr", nom="Karl Dev", role=Role.DEVELOPPEUR
@@ -200,33 +200,22 @@ class TestDashboardResponsable:
         login("resp@test.fr")
         html = client.get("/").get_data(as_text=True)
 
-        assert valeur_stat(html, "Demandes totales") == 7
-        assert valeur_stat(html, "En attente d'analyse") == 1
-        assert valeur_stat(html, "À clarifier") == 1
-        assert valeur_stat(html, "Approuvées") == 4
-        assert valeur_stat(html, "Refusées") == 1
+        assert valeur_stat(html, "Demandes") == 7
+        assert valeur_stat(html, "À convertir en projet") == 4
         assert valeur_stat(html, "Projets en cours") == 1
-        assert valeur_stat(html, "Projets bloqués") == 1
-        assert valeur_stat(html, "Projets en pause") == 1
-        assert valeur_stat(html, "Projets clôturés") == 1
-        assert valeur_stat(html, "Tâches en retard") == 1
-        assert valeur_stat(html, "Livrables à valider") == 1
-        assert "Création du projet" in html
         assert "Demande soumise pour analyse." in html
-        assert "Livrable à valider" in html
-        assert "Livrable corrigé" not in html
-        assert "Tâche en retard" in html
-        assert "Charge des développeurs" in html
-        assert "Karl Dev" in html
-        assert "2 tâche(s) active(s)" in html
-        assert "1 en retard" in html
+        demandes_html = client.get("/responsable").get_data(as_text=True)
+        assert "Soumise" in demandes_html
+        assert "À clarifier" in demandes_html
+        taches_html = client.get("/taches").get_data(as_text=True)
+        assert "Tâche en retard" in taches_html
 
     def test_filtres_projets_valides_et_invalides(
         self, client, app, create_user, create_demande, login
     ):
         demandeur_id = create_user(email="client@test.fr")
         responsable_id = create_user(
-            email="resp@test.fr", role=Role.RESPONSABLE_IT
+            email="resp@test.fr", role=Role.ADMIN
         )
         dev1 = create_user(email="dev1@test.fr", role=Role.DEVELOPPEUR)
         dev2 = create_user(email="dev2@test.fr", role=Role.DEVELOPPEUR)
@@ -257,44 +246,40 @@ class TestDashboardResponsable:
 
         login("resp@test.fr")
 
-        html = client.get("/?statut=PLANIFIE").get_data(as_text=True)
+        html = client.get("/projets?statut=PLANIFIE").get_data(as_text=True)
         assert "Projet Alpha" in html
         assert "Projet Beta" not in html
         assert "Projet Gamma" not in html
 
-        html = client.get("/?priorite=BASSE").get_data(as_text=True)
+        html = client.get("/projets?priorite=BASSE").get_data(as_text=True)
         assert "Projet Beta" in html
         assert "Projet Alpha" not in html
 
-        html = client.get(f"/?developpeur={dev1}").get_data(as_text=True)
+        html = client.get(f"/projets?developpeur={dev1}").get_data(as_text=True)
         assert "Projet Alpha" in html
         assert "Projet Gamma" in html
         assert "Projet Beta" not in html
 
-        html = client.get("/?periode=7").get_data(as_text=True)
+        html = client.get("/projets?periode=7").get_data(as_text=True)
         assert "Projet Alpha" in html
         assert "Projet Gamma" in html
         assert "Projet Beta" not in html
 
         html = client.get(
-            "/?statut=PIRATE&priorite=INCONNUE&periode=999&developpeur=abc"
+            "/projets?statut=PIRATE&priorite=INCONNUE&periode=999&developpeur=abc"
         ).get_data(as_text=True)
         assert "Projet Alpha" in html
         assert "Projet Beta" in html
         assert "Projet Gamma" in html
 
-        html = client.get("/?statut=CLOTURE").get_data(as_text=True)
-        assert "Aucun projet ne correspond aux filtres." in html
+        html = client.get("/projets?statut=CLOTURE").get_data(as_text=True)
+        assert "Aucun projet" in html
 
     def test_etat_vide(self, client, create_user, login):
-        create_user(email="resp@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="resp@test.fr", role=Role.ADMIN)
         login("resp@test.fr")
-        html = client.get("/").get_data(as_text=True)
-        assert "Aucune demande en attente de traitement." in html
-        assert "Aucun projet ne correspond aux filtres." in html
-        assert "Aucune tâche en retard." in html
-        assert "Aucun livrable en attente de validation." in html
-        assert "Aucun événement enregistré." in html
+        assert client.get("/responsable").status_code == 200
+        assert client.get("/projets").status_code == 200
 
 
 class TestDashboardDeveloppeur:
@@ -303,7 +288,7 @@ class TestDashboardDeveloppeur:
     ):
         demandeur_id = create_user(email="client@test.fr")
         responsable_id = create_user(
-            email="resp@test.fr", role=Role.RESPONSABLE_IT
+            email="resp@test.fr", role=Role.ADMIN
         )
         dev1 = create_user(email="dev1@test.fr", role=Role.DEVELOPPEUR)
         dev2 = create_user(email="dev2@test.fr", role=Role.DEVELOPPEUR)
@@ -371,7 +356,7 @@ class TestDashboardDemandeur:
         demandeur1 = create_user(email="client1@test.fr", nom="Client Un")
         demandeur2 = create_user(email="client2@test.fr", nom="Client Deux")
         responsable_id = create_user(
-            email="resp@test.fr", role=Role.RESPONSABLE_IT
+            email="resp@test.fr", role=Role.ADMIN
         )
         dev_id = create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
 
@@ -470,7 +455,7 @@ class TestDashboardAdmin:
         demandeur_id = create_user(email="client@test.fr")
         create_user(email="client2@test.fr")
         responsable_id = create_user(
-            email="resp@test.fr", role=Role.RESPONSABLE_IT
+            email="resp@test.fr", role=Role.ADMIN
         )
         create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
 
@@ -500,9 +485,8 @@ class TestDashboardAdmin:
         assert valeur_stat(html, "Projets") == 2
         assert valeur_stat(html, "Projets clôturés") == 1
         assert re.search(r"<span>Demandeur</span>\s*<strong>2</strong>", html)
-        assert re.search(r"<span>Responsable IT</span>\s*<strong>1</strong>", html)
         assert re.search(r"<span>Développeur</span>\s*<strong>1</strong>", html)
-        assert re.search(r"<span>Administrateur</span>\s*<strong>1</strong>", html)
+        assert re.search(r"<span>Administrateur</span>\s*<strong>2</strong>", html)
         assert re.search(r"<span>Soumise</span>\s*<strong>1</strong>", html)
         assert re.search(r"<span>Approuvée</span>\s*<strong>1</strong>", html)
         assert re.search(r"<span>Refusée</span>\s*<strong>1</strong>", html)
@@ -518,13 +502,13 @@ class TestDashboardAdmin:
         assert "Aucune activité enregistrée." in html
         assert re.search(r"<span>Administrateur</span>\s*<strong>1</strong>", html)
 
-    def test_admin_ne_recoit_pas_de_droits_metier_supplementaires(
+    def test_admin_peut_valider_les_livrables_techniques(
         self, client, app, create_user, create_demande, login
     ):
         admin_id = create_user(email="admin@test.fr", role=Role.ADMIN)
         demandeur_id = create_user(email="client@test.fr")
         responsable_id = create_user(
-            email="resp@test.fr", role=Role.RESPONSABLE_IT
+            email="resp@test.fr", role=Role.ADMIN
         )
         dev_id = create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
         demande_id = create_demande(
@@ -548,11 +532,11 @@ class TestDashboardAdmin:
                 "commentaire": "",
             },
         )
-        assert response.status_code == 403
+        assert response.status_code == 302
         with app.app_context():
             version = db.session.execute(
                 db.select(LivrableVersion).where(
                     LivrableVersion.livrable_id == livrable_id
                 )
             ).scalar_one()
-            assert version.statut == LivrableStatut.EN_ATTENTE
+            assert version.statut == LivrableStatut.ACCEPTE

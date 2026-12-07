@@ -550,6 +550,27 @@ def contexte_admin(user):
     stats_projets = _stats_projets()
     stats_utilisateurs = _stats_utilisateurs()
 
+    demandes_a_traiter = sum(
+        stats_demandes[statut]
+        for statut in (Status.SOUMISE, Status.EN_ANALYSE, Status.A_CLARIFIER)
+    )
+    a_convertir = stats_demandes[Status.APPROUVEE]
+    projets_en_cours = sum(
+        stats_projets[statut]
+        for statut in (
+            ProjetStatus.PLANIFIE,
+            ProjetStatus.EN_DEVELOPPEMENT,
+            ProjetStatus.EN_TEST,
+            ProjetStatus.EN_VALIDATION,
+        )
+    )
+    projets_sans_equipe = db.session.scalar(
+        db.select(func.count(Projet.id)).where(
+            Projet.statut != ProjetStatus.CLOTURE,
+            ~Projet.equipe.any(),
+        )
+    ) or 0
+
     return {
         "vue": "dashboard/admin.html",
         "stats": [
@@ -573,6 +594,26 @@ def contexte_admin(user):
                 "value": stats_projets[ProjetStatus.CLOTURE],
                 "icon": "check",
             },
+            {
+                "label": "Demandes à traiter",
+                "value": demandes_a_traiter,
+                "icon": "inbox",
+            },
+            {
+                "label": "À convertir en projet",
+                "value": a_convertir,
+                "icon": "folder",
+            },
+            {
+                "label": "Projets sans équipe",
+                "value": projets_sans_equipe,
+                "icon": "users",
+            },
+            {
+                "label": "Projets en cours",
+                "value": projets_en_cours,
+                "icon": "clock",
+            },
         ],
         "utilisateurs_par_role": _repartition(
             stats_utilisateurs, Role.LABELS, Role.CHOICES
@@ -591,8 +632,6 @@ def contexte_admin(user):
 
 
 def contexte_tableau_bord(user, args):
-    if user.role == Role.RESPONSABLE_IT:
-        return contexte_responsable(user, args)
     if user.role == Role.DEVELOPPEUR:
         return contexte_developpeur(user)
     if user.role == Role.ADMIN:

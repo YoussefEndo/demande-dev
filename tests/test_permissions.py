@@ -18,7 +18,7 @@ def test_admin_redirige_anonyme_vers_connexion(client):
     assert "/connexion" in response.headers["Location"]
 
 
-@pytest.mark.parametrize("role", [Role.DEMANDEUR, Role.RESPONSABLE_IT, Role.DEVELOPPEUR])
+@pytest.mark.parametrize("role", [Role.DEMANDEUR, Role.DEVELOPPEUR])
 def test_admin_refuse_aux_autres_roles(client, create_user, login, role):
     create_user(email="user@test.fr", password=PASSWORD, role=role)
     assert login("user@test.fr").status_code == 302

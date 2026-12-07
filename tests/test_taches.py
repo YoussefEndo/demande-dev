@@ -211,7 +211,7 @@ class TestCreation:
         with app.app_context():
             assert db.session.execute(db.select(Tache)).scalars().all() == []
 
-    def test_creation_reservee_aux_developpeurs_membres(
+    def test_creation_reservee_aux_developpeurs_membres_et_admin(
         self, client, app, create_user, create_demande, login
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
@@ -231,7 +231,7 @@ class TestCreation:
         deconnecter(client)
 
         login("admin@test.fr")
-        assert client.get(f"/projets/{projet_id}/taches/nouvelle").status_code == 403
+        assert client.get(f"/projets/{projet_id}/taches/nouvelle").status_code == 200
 
     def test_developpeur_non_membre_ne_peut_pas_creer(
         self, client, app, create_user, create_demande, login
@@ -419,7 +419,7 @@ class TestModification:
 
         assert client.get(f"/projets/{projet_1}/taches/{tache_id}/modifier").status_code == 404
 
-    def test_modification_et_suppression_reservees_au_developpeur_assigne(
+    def test_admin_et_developpeur_assigne_peuvent_gerer_les_taches(
         self, client, app, create_user, create_demande, login
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
@@ -433,15 +433,6 @@ class TestModification:
         affecter_dev(app, projet_id, nina_id)
         tache_id = creer_tache(app, projet_id, assigne_id=karl_id)
 
-        login("admin@test.fr")
-        assert client.get(f"/projets/{projet_id}/taches/{tache_id}/modifier").status_code == 403
-        response = client.post(
-            f"/projets/{projet_id}/taches/{tache_id}/supprimer",
-            data={"csrf_token": jeton_page(client, f"/projets/{projet_id}")},
-        )
-        assert response.status_code == 403
-        deconnecter(client)
-
         login("nina@test.fr")
         assert client.get(f"/projets/{projet_id}/taches/{tache_id}/modifier").status_code == 403
         deconnecter(client)
@@ -452,7 +443,17 @@ class TestModification:
 
         login("karl@test.fr")
         assert client.get(f"/projets/{projet_id}/taches/{tache_id}/modifier").status_code == 200
-        assert tache_en_base(app, tache_id) is not None
+        deconnecter(client)
+
+        login("admin@test.fr")
+        assert client.get(f"/projets/{projet_id}/taches/{tache_id}/modifier").status_code == 200
+        response = client.post(
+            f"/projets/{projet_id}/taches/{tache_id}/supprimer",
+            data={"csrf_token": jeton_page(client, f"/projets/{projet_id}")},
+        )
+        assert response.status_code == 302
+        with app.app_context():
+            assert db.session.get(Tache, tache_id) is None
 
 
 class TestStatut:
@@ -514,7 +515,7 @@ class TestStatut:
         assert response.status_code == 403
         assert tache_en_base(app, ids["nina_tache"])["statut"] == TacheStatut.A_FAIRE
 
-    def test_admin_ne_change_pas_statut_tache_non_assignee(
+    def test_admin_change_statut_tache_non_assignee(
         self, client, app, create_user, create_demande, login
     ):
         ids = self._preparer(app, create_user, create_demande)
@@ -528,10 +529,10 @@ class TestStatut:
                 "statut": TacheStatut.TERMINE,
             },
         )
-        assert response.status_code == 403
-        assert tache_en_base(app, tache_id)["statut"] == TacheStatut.A_FAIRE
+        assert response.status_code == 302
+        assert tache_en_base(app, tache_id)["statut"] == TacheStatut.TERMINE
 
-    def test_demandeur_et_admin_ne_changent_pas_le_statut(
+    def test_demandeur_ne_change_pas_le_statut_et_admin_peut_le_faire(
         self, client, app, create_user, create_demande, login
     ):
         ids = self._preparer(app, create_user, create_demande)
@@ -557,8 +558,8 @@ class TestStatut:
                 "statut": TacheStatut.TERMINE,
             },
         )
-        assert response.status_code == 403
-        assert tache_en_base(app, ids["karl_tache"])["statut"] == TacheStatut.A_FAIRE
+        assert response.status_code == 302
+        assert tache_en_base(app, ids["karl_tache"])["statut"] == TacheStatut.TERMINE
 
     def test_dev_non_membre_403(self, client, app, create_user, create_demande, login):
         ids = self._preparer(app, create_user, create_demande)
@@ -630,7 +631,7 @@ class TestProgression:
         assert "0 / 0 tâche(s) terminée(s)" in html
         assert "Aucune alerte sur les tâches." in html
         assert "0 tâche(s) au total" in html
-        assert "Aucune tâche pour le moment" not in html
+        assert "Aucune tâche pour le moment" in html
 
     def test_progression_partielle(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
@@ -723,21 +724,21 @@ class TestKanban:
         for titre in ("Tâche à faire", "Tâche en cours", "Tâche de Karl", "Tâche terminée"):
             assert titre in html
 
-    def test_admin_lecture_seule(self, client, app, create_user, create_demande, login):
+    def test_admin_peut_gerer_les_taches(self, client, app, create_user, create_demande, login):
         ids = self._preparer(app, create_user, create_demande)
         login("responsable@test.fr")
 
         html = client.get(f"/projets/{ids['projet']}").get_data(as_text=True)
-        assert "Suivi des tâches" in html
+        assert "Tableau Kanban" in html
         assert "4 tâche(s) au total" in html
         assert "25 %" in html
         assert "Voir les tâches" in html
-        assert "Tâche en cours" not in html
-        assert "Déplacer" not in html
-        assert 'aria-label="Nouveau statut de la tâche"' not in html
-        assert "/taches/1/modifier" not in html
-        assert "/taches/1/supprimer" not in html
-        assert "Nouvelle tâche" not in html
+        assert "Tâche en cours" in html
+        assert "Déplacer" in html
+        assert 'aria-label="Nouveau statut de la tâche"' in html
+        assert "/taches/1/modifier" in html
+        assert "/taches/1/supprimer" in html
+        assert "Nouvelle tâche" in html
 
     def test_dev_seulement_ses_taches(self, client, app, create_user, create_demande, login):
         ids = self._preparer(app, create_user, create_demande)

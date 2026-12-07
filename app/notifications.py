@@ -2,7 +2,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user, login_required
 
 from app.extensions import db
-from app.models import AuditAction, AuditLog, Notification
+from app.models import AuditAction, AuditLog, Notification, Role
 
 notifications = Blueprint("notifications", __name__, url_prefix="/notifications")
 
@@ -31,7 +31,7 @@ def auditer_lecture(notification):
 @notifications.route("")
 @login_required
 def liste():
-    resultats = (
+    toutes = (
         db.session.execute(
             db.select(Notification)
             .where(Notification.user_id == current_user.id)
@@ -44,7 +44,31 @@ def liste():
         .scalars()
         .all()
     )
-    return render_template("notifications/liste.html", notifications=resultats)
+    total_notifications = len(toutes)
+    total_non_lues = sum(1 for notification in toutes if not notification.lu)
+
+    filtre = request.args.get("filtre", "")
+    if filtre not in ("non_lues", "lues"):
+        filtre = ""
+    if filtre == "non_lues":
+        resultats = [notification for notification in toutes if not notification.lu]
+    elif filtre == "lues":
+        resultats = [notification for notification in toutes if notification.lu]
+    else:
+        resultats = toutes
+
+    modele = (
+        "notifications/liste_demandeur.html"
+        if current_user.role == Role.DEMANDEUR
+        else "notifications/liste.html"
+    )
+    return render_template(
+        modele,
+        notifications=resultats,
+        total_notifications=total_notifications,
+        total_non_lues=total_non_lues,
+        filtre=filtre,
+    )
 
 
 @notifications.route("/<int:notification_id>/ouvrir")

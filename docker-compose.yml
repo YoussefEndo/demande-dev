@@ -6,26 +6,25 @@ services:
     container_name: demande-dev-app
     restart: unless-stopped
     init: true
-    network_mode: host
     env_file:
-      - .env.docker
+      - .env
+    environment:
+      TLS_ENABLED: "${TLS_ENABLED:-0}"
+      GUNICORN_BIND: "0.0.0.0:8000"
+    ports:
+      - "${APP_PORT:-8000}:8000"
     volumes:
       - ./instance/livrables:/app/instance/livrables
       - ./instance/backups:/app/instance/backups
       - ./instance/tls:/app/instance/tls:ro
     healthcheck:
       test:
-        - CMD
-        - curl
-        - --silent
-        - --show-error
-        - --fail
-        - --insecure
-        - --max-time
-        - "10"
-        - --output
-        - /dev/null
-        - https://127.0.0.1:8443/health
+        - CMD-SHELL
+        - >-
+          scheme=http;
+          if [ "$${TLS_ENABLED:-0}" = "1" ]; then scheme=https; fi;
+          curl --silent --show-error --fail --insecure --max-time 10
+          --output /dev/null "$$scheme://127.0.0.1:8000/health"
       interval: 30s
       timeout: 15s
       retries: 3

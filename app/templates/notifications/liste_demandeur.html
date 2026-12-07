@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon %}
+
+{% block title %}{{ t("Notifications") }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set total_lues = total_notifications - total_non_lues %}
+<div class="rq-page">
+    <header class="rq-page-head">
+        <div>
+            <p class="rq-eyebrow">{{ t("Espace personnel") }}</p>
+            <h1 class="rq-title">{{ t("Notifications") }}</h1>
+            <p class="rq-subtitle">{{ t("Suivez les nouvelles étapes de vos demandes, projets et livrables.") }}</p>
+        </div>
+        {% if total_notifications %}
+        <div class="rq-actions">
+            {% if total_non_lues %}
+            <form action="{{ url_for('notifications.lire_tout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-secondary" type="submit">{{ t("Tout marquer comme lu") }}</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </header>
+
+    {% if total_notifications %}
+    <div class="rq-notif-summary">
+        <div class="rq-notif-stat">
+            {{ icon("bell") }}
+            <strong>{{ total_non_lues }}</strong>
+            <span>{{ t("non lues") if total_non_lues > 1 else t("non lue") }}</span>
+        </div>
+        <div class="rq-notif-stat">
+            {{ icon("check-circle") }}
+            <strong>{{ total_lues }}</strong>
+            <span>{{ t("lues") if total_lues > 1 else t("lue") }}</span>
+        </div>
+    </div>
+
+    <nav class="rq-tabs" aria-label="{{ t("Filtrer les notifications") }}">
+        <a class="rq-tab{{ ' active' if not filtre }}" href="{{ url_for('notifications.liste') }}"{% if not filtre %} aria-current="page"{% endif %}>
+            {{ t("Toutes") }} <span class="rq-tab-count">{{ total_notifications }}</span>
+        </a>
+        <a class="rq-tab{{ ' active' if filtre == 'non_lues' }}" href="{{ url_for('notifications.liste', filtre='non_lues') }}"{% if filtre == 'non_lues' %} aria-current="page"{% endif %}>
+            {{ t("Non lues") }} <span class="rq-tab-count">{{ total_non_lues }}</span>
+        </a>
+        <a class="rq-tab{{ ' active' if filtre == 'lues' }}" href="{{ url_for('notifications.liste', filtre='lues') }}"{% if filtre == 'lues' %} aria-current="page"{% endif %}>
+            {{ t("Lues") }} <span class="rq-tab-count">{{ total_lues }}</span>
+        </a>
+    </nav>
+    {% endif %}
+
+    {% if notifications %}
+    <ul class="rq-notif-list">
+        {% for notification in notifications %}
+        <li class="rq-notif-item{{ '' if notification.lu else ' is-unread' }}">
+            <span class="rq-notif-dot" aria-hidden="true"></span>
+            <div class="rq-notif-body">
+                <p class="rq-notif-message">{{ t(notification.message) }}</p>
+                <p class="rq-notif-meta">
+                    <span>{{ format_datetime(notification.created_at) }}</span>
+                    {% if notification.projet %}
+                    <span aria-hidden="true">·</span>
+                    <span>{{ t("Projet {reference}", reference=notification.projet.reference) }}</span>
+                    {% endif %}
+                    {% if notification.lu %}
+                    {{ badge(t("Lue"), "neutral") }}
+                    {% else %}
+                    {{ badge(t("Non lue"), "info") }}
+                    {% endif %}
+                </p>
+            </div>
+            <div class="rq-notif-actions">
+                <a class="btn btn-secondary" href="{{ url_for('notifications.ouvrir', notification_id=notification.id) }}">{{ t("Ouvrir") }}</a>
+                {% if not notification.lu %}
+                <form action="{{ url_for('notifications.lire', notification_id=notification.id) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="rediriger" value="liste">
+                    <button class="btn btn-secondary" type="submit">{{ t("Marquer comme lue") }}</button>
+                </form>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <section class="rq-empty">
+        <span class="rq-empty-icon">{{ icon("bell") }}</span>
+        {% if total_notifications %}
+        <h2>{{ t("Aucune notification dans ce filtre.") }}</h2>
+        <p>{{ t("Consultez toutes vos notifications pour retrouver les messages plus anciens.") }}</p>
+        <a class="btn btn-secondary" href="{{ url_for('notifications.liste') }}">{{ t("Voir toutes les notifications") }}</a>
+        {% else %}
+        <h2>{{ t("Aucune notification pour le moment.") }}</h2>
+        <p>{{ t("Les nouvelles étapes de vos demandes et projets apparaîtront ici.") }}</p>
+        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ t("Voir mes demandes") }}</a>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

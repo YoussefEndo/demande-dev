@@ -1,23 +1,22 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge %}
 
-{% block title %}Nouveau projet depuis {{ demande.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Nouveau projet depuis {reference}", reference=demande.reference) }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
         <p class="page-kicker mono">{{ demande.reference }}</p>
-        <h1>Créer le projet</h1>
-        <p class="page-subtitle">Depuis la demande approuvée « {{ demande.titre }} » de {{ demande.demandeur.nom }}.</p>
+        <h1>{{ t("Créer le projet") }}</h1>
+        <p class="page-subtitle">{{ t("Depuis la demande approuvée « {title} » de {name}.", title=demande.titre, name=demande.demandeur.nom) }}</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('demandes.detail', demande_id=demande.id) }}">Annuler</a>
+        <a class="btn btn-secondary" href="{{ url_for('demandes.detail', demande_id=demande.id) }}">{{ t("Annuler") }}</a>
     </div>
 </div>
 
 <section class="alert alert-info decision-banner">
-    <p>Le résumé confirmé et le cahier des charges restent liés au projet via la demande d'origine.</p>
-    <p>Les dates prévues sont facultatives : ne les renseignez que si elles sont connues.</p>
+    <p>{{ t("Les dates prévues sont facultatives : ne les renseignez que si elles sont connues.") }}</p>
 </section>
 
 <section class="card form-card">

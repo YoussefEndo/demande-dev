@@ -34,12 +34,15 @@ services:
     volumes:
       - ./data/livrables:/app/instance/livrables
       - ./data/backups:/app/instance/backups
+      - ./data/tls:/app/instance/tls:ro
     healthcheck:
       test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+        - CMD-SHELL
+        - >-
+          scheme=http;
+          if [ "$${TLS_ENABLED:-0}" = "1" ]; then scheme=https; fi;
+          curl --silent --show-error --fail --insecure --max-time 10
+          --output /dev/null "$$scheme://127.0.0.1:8000/health"
       interval: 30s
       timeout: 10s
       retries: 3
@@ -70,20 +73,10 @@ services:
     networks:
       - internal
 
-  ollama:
-    image: ollama/ollama:latest
-    profiles: ["ollama"]
-    restart: unless-stopped
-    volumes:
-      - ollama_data:/root/.ollama
-    networks:
-      - internal
-
 volumes:
   postgres_data:
   caddy_data:
   caddy_config:
-  ollama_data:
 
 networks:
   internal:

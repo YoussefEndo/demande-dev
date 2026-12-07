@@ -25,7 +25,27 @@ from wtforms.validators import (
     ValidationError,
 )
 
+from app.i18n import translate
 from app.models import Priority, RequestType, Role, TachePriority, User
+
+
+class BaseForm(FlaskForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self._fields.values():
+            if field.label.text:
+                field.label.text = translate(field.label.text)
+            choices = getattr(field, "choices", None)
+            if choices is not None:
+                field.choices = [
+                    (value, translate(label)) for value, label in choices
+                ]
+
+    def validate(self, *args, **kwargs):
+        valid = super().validate(*args, **kwargs)
+        for field in self._fields.values():
+            field.errors[:] = [translate(error) for error in field.errors]
+        return valid
 
 
 def mot_de_passe_fort(form, field):
@@ -38,7 +58,7 @@ def mot_de_passe_fort(form, field):
         )
 
 
-class LoginForm(FlaskForm):
+class LoginForm(BaseForm):
     username = StringField(
         "Nom d'utilisateur",
         validators=[DataRequired(message="Le nom d'utilisateur est requis.")],
@@ -51,7 +71,7 @@ class LoginForm(FlaskForm):
     submit = SubmitField("Se connecter")
 
 
-class RegistrationForm(FlaskForm):
+class RegistrationForm(BaseForm):
     nom = StringField(
         "Nom complet",
         validators=[
@@ -108,7 +128,7 @@ class RegistrationForm(FlaskForm):
             raise ValidationError("Un compte existe déjà avec cet email.")
 
 
-class DevelopmentRequestForm(FlaskForm):
+class DevelopmentRequestForm(BaseForm):
     titre = StringField(
         "Titre",
         validators=[
@@ -139,7 +159,7 @@ class DevelopmentRequestForm(FlaskForm):
             raise ValidationError("La description est limitée à 5000 caractères.")
 
 
-class ProjetForm(FlaskForm):
+class ProjetForm(BaseForm):
     nom = StringField(
         "Nom du projet",
         validators=[
@@ -173,7 +193,7 @@ class ProjetForm(FlaskForm):
             raise ValidationError("La date de fin prévue doit être postérieure à la date de début.")
 
 
-class TacheForm(FlaskForm):
+class TacheForm(BaseForm):
     titre = StringField(
         "Titre",
         validators=[
@@ -191,7 +211,7 @@ class TacheForm(FlaskForm):
         validators=[DataRequired(message="La priorité est requise.")],
     )
     assigne_id = SelectField(
-        "Développeur assigné (facultatif)",
+        "Assignée à",
         coerce=int,
         choices=[],
         default=0,
@@ -203,7 +223,7 @@ class TacheForm(FlaskForm):
     submit = SubmitField("Créer la tâche")
 
 
-class CommentaireForm(FlaskForm):
+class CommentaireForm(BaseForm):
     contenu = TextAreaField(
         "Commentaire",
         validators=[
@@ -219,7 +239,7 @@ class CommentaireForm(FlaskForm):
     submit = SubmitField("Publier le commentaire")
 
 
-class BlocageForm(FlaskForm):
+class BlocageForm(BaseForm):
     motif = TextAreaField(
         "Motif du blocage",
         validators=[
@@ -234,7 +254,7 @@ class BlocageForm(FlaskForm):
     submit = SubmitField("Signaler le blocage")
 
 
-class LivrableForm(FlaskForm):
+class LivrableForm(BaseForm):
     titre = StringField(
         "Titre du livrable",
         validators=[
@@ -270,7 +290,7 @@ class LivrableForm(FlaskForm):
         return True
 
 
-class LivrableVersionForm(FlaskForm):
+class LivrableVersionForm(BaseForm):
     description = TextAreaField(
         "Description",
         validators=[Length(max=5000, message="La description est limitée à 5000 caractères.")],
@@ -299,7 +319,7 @@ class LivrableVersionForm(FlaskForm):
         return True
 
 
-class ValidationLivrableForm(FlaskForm):
+class ValidationLivrableForm(BaseForm):
     commentaire = TextAreaField(
         "Commentaire de validation",
         validators=[Length(max=2000, message="Le commentaire est limité à 2000 caractères.")],
@@ -307,7 +327,7 @@ class ValidationLivrableForm(FlaskForm):
     submit = SubmitField("Enregistrer la décision")
 
 
-class ValidationDemandeurForm(FlaskForm):
+class ValidationDemandeurForm(BaseForm):
     commentaire = TextAreaField(
         "Commentaire (facultatif)",
         validators=[Length(max=2000, message="Le commentaire est limité à 2000 caractères.")],
@@ -315,7 +335,7 @@ class ValidationDemandeurForm(FlaskForm):
     submit = SubmitField("Valider la livraison")
 
 
-class AdminUserCreateForm(FlaskForm):
+class AdminUserCreateForm(BaseForm):
     nom = StringField(
         "Nom complet",
         validators=[
@@ -382,7 +402,7 @@ class AdminUserCreateForm(FlaskForm):
             raise ValidationError("Un compte existe déjà avec cet email.")
 
 
-class AdminUserEditForm(FlaskForm):
+class AdminUserEditForm(BaseForm):
     nom = StringField(
         "Nom complet",
         validators=[
@@ -421,7 +441,7 @@ class AdminUserEditForm(FlaskForm):
             raise ValidationError("Un compte existe déjà avec cet email.")
 
 
-class AdminPasswordResetForm(FlaskForm):
+class AdminPasswordResetForm(BaseForm):
     password = PasswordField(
         "Nouveau mot de passe",
         validators=[
@@ -440,7 +460,7 @@ class AdminPasswordResetForm(FlaskForm):
     submit = SubmitField("Réinitialiser le mot de passe")
 
 
-class AdminParametresForm(FlaskForm):
+class AdminParametresForm(BaseForm):
     nom_application = StringField(
         "Nom de l'application",
         validators=[

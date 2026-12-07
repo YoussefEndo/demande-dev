@@ -1,29 +1,29 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge, card, icon %}
 
-{% block title %}{{ "Nouvel utilisateur" if mode_creation else "Modifier " ~ utilisateur.nom }} - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Nouvel utilisateur") if mode_creation else t("Modifier {name}", name=utilisateur.nom) }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <p class="page-kicker">Administration</p>
-        <h1>{{ "Nouvel utilisateur" if mode_creation else "Modifier l'utilisateur" }}</h1>
+        <p class="page-kicker">{{ t("Administration") }}</p>
+        <h1>{{ t("Nouvel utilisateur") if mode_creation else t("Modifier l'utilisateur") }}</h1>
         <p class="page-subtitle">
             {% if mode_creation %}
-            Créez un compte avec un rôle et un mot de passe temporaire.
+            {{ t("Créez un compte avec un rôle et un mot de passe temporaire.") }}
             {% else %}
-            Mettez à jour l'identité et les droits de {{ utilisateur.nom }}.
+            {{ t("Mettez à jour l'identité et les droits de {name}.", name=utilisateur.nom) }}
             {% endif %}
         </p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Retour à la liste</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">{{ t("Retour à la liste") }}</a>
         {% if not mode_creation %}
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateur_mot_de_passe', user_id=utilisateur.id) }}">Réinitialiser le mot de passe</a>
-        <form action="{{ url_for('main.admin_utilisateur_statut', user_id=utilisateur.id) }}" method="post"{% if utilisateur.actif %} data-confirm="Désactiver le compte de {{ utilisateur.nom }} ?"{% endif %}>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateur_mot_de_passe', user_id=utilisateur.id) }}">{{ t("Réinitialiser le mot de passe") }}</a>
+        <form action="{{ url_for('main.admin_utilisateur_statut', user_id=utilisateur.id) }}" method="post"{% if utilisateur.actif %} data-confirm="{{ t('Désactiver le compte de {name} ?', name=utilisateur.nom) }}"{% endif %}>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-sm {{ 'btn-danger' if utilisateur.actif else 'btn-secondary' }}" type="submit">
-                {{ "Désactiver le compte" if utilisateur.actif else "Activer le compte" }}
+                {{ t("Désactiver le compte") if utilisateur.actif else t("Activer le compte") }}
             </button>
         </form>
         {% endif %}
@@ -34,20 +34,20 @@
 {% call card("Informations du compte") %}
 <dl class="meta-list">
     <div>
-        <dt>Identifiant</dt>
+        <dt>{{ t("Identifiant") }}</dt>
         <dd class="mono">{{ utilisateur.username }}</dd>
     </div>
     <div>
-        <dt>Statut</dt>
+        <dt>{{ t("Statut") }}</dt>
         <dd>{% if utilisateur.actif %}{{ badge("Actif", "success") }}{% else %}{{ badge("Désactivé", "danger") }}{% endif %}</dd>
     </div>
     <div>
-        <dt>Compte créé le</dt>
-        <dd>{{ utilisateur.created_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+        <dt>{{ t("Compte créé le") }}</dt>
+        <dd>{{ format_datetime(utilisateur.created_at) }}</dd>
     </div>
     <div>
-        <dt>Dernière connexion</dt>
-        <dd>{{ utilisateur.derniere_connexion.strftime("%d/%m/%Y à %H:%M") if utilisateur.derniere_connexion else "Jamais" }}</dd>
+        <dt>{{ t("Dernière connexion") }}</dt>
+        <dd>{{ format_datetime(utilisateur.derniere_connexion) if utilisateur.derniere_connexion else t("Jamais") }}</dd>
     </div>
 </dl>
 {% endcall %}
@@ -62,7 +62,7 @@
                 {{ form.nom.label(class="form-label") }}
                 {{ form.nom(class="form-input", autocomplete="name") }}
                 {% for error in form.nom.errors %}
-                <p class="form-error">{{ error }}</p>
+                <p class="form-error">{{ t(error) }}</p>
                 {% endfor %}
             </div>
 
@@ -70,11 +70,11 @@
             <div class="form-row">
                 <div class="form-group">
                     {{ form.username.label(class="form-label") }}
-                    {{ form.username(class="form-input", autocomplete="off", placeholder="Ex. jean.dupont") }}
+                    {{ form.username(class="form-input", autocomplete="off", placeholder=t("Ex. jean.dupont")) }}
                     {% for error in form.username.errors %}
                     <p class="form-error">{{ error }}</p>
                     {% endfor %}
-                    <p class="form-help">Identifiant de connexion unique, sans espaces.</p>
+                    <p class="form-help">{{ t("Identifiant de connexion unique, sans espaces.") }}</p>
                 </div>
                 <div class="form-group">
                     {{ form.email.label(class="form-label") }}
@@ -101,7 +101,7 @@
                 <p class="form-error">{{ error }}</p>
                 {% endfor %}
                 {% if not mode_creation %}
-                <p class="form-help">Le dernier administrateur actif ne peut pas être rétrogradé.</p>
+                <p class="form-help">{{ t("Le dernier administrateur actif ne peut pas être rétrogradé.") }}</p>
                 {% endif %}
             </div>
 
@@ -113,7 +113,7 @@
                     {% for error in form.password.errors %}
                     <p class="form-error">{{ error }}</p>
                     {% endfor %}
-                    <p class="form-help">10 caractères minimum, avec au moins une lettre et un chiffre. Communiquez-le par un canal sécurisé.</p>
+                    <p class="form-help">{{ t("10 caractères minimum, avec au moins une lettre et un chiffre. Communiquez-le par un canal sécurisé.") }}</p>
                 </div>
                 <div class="form-group">
                     {{ form.confirm.label(class="form-label") }}
@@ -126,13 +126,13 @@
 
             <label class="form-check">
                 {{ form.actif() }}
-                <span>{{ form.actif.label.text }}</span>
+                <span>{{ t(form.actif.label.text) }}</span>
             </label>
             {% endif %}
 
             <div class="form-actions">
                 {{ form.submit(class="btn btn-primary") }}
-                <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Annuler</a>
+                <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">{{ t("Annuler") }}</a>
             </div>
         </form>
     </div>

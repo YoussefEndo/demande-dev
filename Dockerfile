@@ -7,19 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         curl \
-        fonts-dejavu-core \
-        libcairo2 \
         libffi8 \
-        libgdk-pixbuf-2.0-0 \
-        libharfbuzz-subset0 \
-        libharfbuzz0b \
-        libjpeg62-turbo \
-        libopenjp2-7 \
-        libpango-1.0-0 \
-        libpangoft2-1.0-0 \
-        libtiff6 \
         postgresql-client \
-        shared-mime-info \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -37,6 +26,6 @@ RUN groupadd --gid 1000 app \
 
 USER app
 
-EXPOSE 8443
+EXPOSE 8000
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

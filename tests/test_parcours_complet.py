@@ -1,16 +1,9 @@
-from datetime import datetime
-
 from app.extensions import db
 from app.models import (
-    BesoinResume,
-    CahierCharges,
-    CahierStatut,
-    ChatConversation,
     DevelopmentRequest,
     Priority,
     Projet,
     RequestType,
-    ResumeStatut,
     Role,
     Status,
     Tache,
@@ -32,8 +25,8 @@ def test_parcours_demande_jusqua_tache_terminee(client, app, create_user, login,
     demandeur_id = create_user(
         email="diane@test.fr", nom="Diane Demandeur", role=Role.DEMANDEUR
     )
-    responsable_id = create_user(
-        email="remi@test.fr", nom="Rémi Responsable", role=Role.RESPONSABLE_IT
+    create_user(
+        email="remi@test.fr", nom="Rémi Responsable", role=Role.ADMIN
     )
     developpeur_id = create_user(
         email="karl@test.fr", nom="Karl Développeur", role=Role.DEVELOPPEUR
@@ -59,7 +52,6 @@ def test_parcours_demande_jusqua_tache_terminee(client, app, create_user, login,
     with app.app_context():
         demande = db.session.scalar(db.select(DevelopmentRequest))
         demande_id = demande.id
-        reference = demande.reference
         assert demande.statut == Status.SOUMISE
 
     se_deconnecter(client, csrf_token)
@@ -72,36 +64,6 @@ def test_parcours_demande_jusqua_tache_terminee(client, app, create_user, login,
     )
     assert response.status_code == 200
     assert "est passée en analyse" in response.get_data(as_text=True)
-
-    with app.app_context():
-        demande = db.session.get(DevelopmentRequest, demande_id)
-        conversation = ChatConversation(
-            user_id=demandeur_id,
-            demande_id=demande_id,
-            titre=f"Clarification {reference}",
-        )
-        db.session.add(conversation)
-        db.session.flush()
-        resume = BesoinResume(
-            conversation_id=conversation.id,
-            demande_id=demande_id,
-            contenu="Exporter les rapports mensuels au format CSV.",
-            statut=ResumeStatut.CONFIRME,
-            confirmed_at=datetime.now(),
-        )
-        db.session.add(resume)
-        db.session.flush()
-        db.session.add(
-            CahierCharges(
-                demande_id=demande_id,
-                resume_id=resume.id,
-                auteur_id=responsable_id,
-                statut=CahierStatut.CONFIRME,
-                confirme_par_id=demandeur_id,
-                confirmed_at=datetime.now(),
-            )
-        )
-        db.session.commit()
 
     token = csrf_token(f"/demandes/{demande_id}")
     response = client.post(

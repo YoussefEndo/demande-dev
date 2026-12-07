@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon, pagination_nav %}
+
+{% block title %}{{ t("Mes projets") }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="rq-page">
+    <header class="rq-page-head">
+        <div>
+            <p class="rq-eyebrow">{{ t("Suivi") }}</p>
+            <h1 class="rq-title">{{ t("Mes projets") }}</h1>
+            <p class="rq-subtitle">{{ count_label(pagination.total, "projet issu de vos demandes", "projets issus de vos demandes") }}. {{ t("Suivez l'avancement et consultez les livrables.") }}</p>
+        </div>
+    </header>
+
+    <section class="rq-filter-panel">
+        <form method="get" class="rq-filter-form" style="grid-template-columns: minmax(220px, 1fr) auto;">
+            <label class="rq-search-field rq-search">
+                <span class="visually-hidden">{{ t("Rechercher un projet") }}</span>
+                {{ icon("search") }}
+                <input type="search" name="q" value="{{ filtre_q }}" placeholder="{{ t("Rechercher un projet") }}" autocomplete="off">
+            </label>
+            <button class="btn btn-secondary" type="submit">{{ t("Rechercher") }}</button>
+        </form>
+    </section>
+
+    {% if projets %}
+    <ul class="rq-request-cards">
+        {% for p in projets %}
+        <li class="rq-request-card">
+            <span class="rq-request-icon">{{ icon("folder") }}</span>
+            <div class="rq-request-card-main">
+                <a class="rq-request-card-title" href="{{ url_for('projets.detail', projet_id=p.id) }}">{{ p.nom }}</a>
+                <p class="rq-request-card-meta">
+                    <span class="mono">{{ p.reference }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ t("Demande {reference}", reference=p.demande.reference) }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ count_label(p.taches_terminees, "tâche terminée", "tâches terminées") }} / {{ count_label(p.taches|length, "tâche", "tâches") }}</span>
+                </p>
+            </div>
+            <div class="rq-request-card-side">
+                {{ badge(p.status_label, statut_variants.get(p.statut, "neutral")) }}
+                <span class="rq-request-date">{{ p.progression }} %</span>
+                <a class="rq-request-arrow" href="{{ url_for('projets.detail', projet_id=p.id) }}" aria-label="{{ t("Ouvrir le projet {name}", name=p.nom) }}">{{ icon("chevron-right") }}</a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="rq-pagination">
+        {{ pagination_nav(pagination, "projets.liste", params_pagination) }}
+    </div>
+    {% else %}
+    <section class="rq-empty">
+        <span class="rq-empty-icon">{{ icon("folder") }}</span>
+        {% if filtre_q %}
+        <h2>{{ t("Aucun projet ne correspond à votre recherche.") }}</h2>
+        <p>{{ t("Essayez un autre mot-clé pour retrouver votre projet.") }}</p>
+        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">{{ t("Réinitialiser la recherche") }}</a>
+        {% else %}
+        <h2>{{ t("Vous n'avez pas encore de projet.") }}</h2>
+        <p>{{ t("Vos projets apparaîtront ici après l'acceptation d'une demande par l'équipe IT.") }}</p>
+        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ t("Voir mes demandes") }}</a>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

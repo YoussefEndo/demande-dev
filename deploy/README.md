@@ -5,7 +5,6 @@ This bundle deploys the application on a single Ubuntu server with Docker Compos
 - `app`: Gunicorn/Flask application
 - `db`: PostgreSQL 17
 - `caddy`: HTTPS reverse proxy
-- `ollama`: optional AI assistant, disabled by default
 
 PostgreSQL and the app are only reachable on the internal Docker network. Caddy exposes ports `80` and `443`.
 
@@ -16,17 +15,49 @@ PostgreSQL and the app are only reachable on the internal Docker network. Caddy 
 - Internet access for Docker image and package downloads
 - A LAN IP address for the server
 - Ports `80` and `443` available
+- An Active Directory domain controller reachable over LDAPS (port `636`) or
+  StartTLS (port `389`), with the `DemandeDev-Admin` and
+  `DemandeDev-Developer` security groups
+- The internal CA certificate used by the domain controller, when LDAPS uses a
+  private CA
 - Optional later: a DNS name pointing to the server for public HTTPS
+
+Production has no local-password fallback. Prepare the AD settings and the
+LDAPS CA file before the first login, as described in `DEPLOYMENT.md`.
 
 ## Install
 
-Transfer the bundle to the server, extract it, and run:
+Transfer the bundle to the server, extract it, and run the installer once:
 
 ```bash
 tar -xzf demande-dev-deploy-*.tar.gz
 cd demande-dev-deploy-*
 sudo ./deploy/install.sh
 ```
+
+The first run creates `deploy/.env`, generates the `SECRET_KEY` and PostgreSQL
+password, and stops on AD validation because the AD values are still empty.
+
+Fill the Active Directory settings and the LDAPS CA path:
+
+```bash
+sudo nano deploy/.env
+```
+
+Then run the installer again:
+
+```bash
+sudo ./deploy/install.sh
+```
+
+The installer validates the AD settings. With `AD_AUTH_ENABLED=1`, it refuses
+to continue if `AD_SERVER`, `AD_BASE_DN`, or either group DN is missing, or if
+the LDAPS CA file cannot be read from `deploy/data/tls`.
+
+If you prefer to create the environment file yourself, copy
+`deploy/.env.production.example` to `deploy/.env`, replace every `CHANGE_ME`
+value (including a random `SECRET_KEY` and PostgreSQL password), and fill the
+AD settings before the first run.
 
 The installer:
 
@@ -94,18 +125,6 @@ sudo ./deploy/restore-backup.sh /path/to/demande-dev-*.zip
 
 The restore script stops the app and Caddy, restores PostgreSQL, restores the `livrables` files, and restarts the stack. It replaces the target database.
 
-## Enable Ollama later
-
-The app works without Ollama, but assistant features will be unavailable.
-
-```bash
-sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml --profile ollama up -d
-sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml exec ollama ollama pull qwen2.5:7b
-sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml restart app
-```
-
-`OLLAMA_BASE_URL` is already set to `http://ollama:11434`. The model requires several GB of disk and enough RAM; CPU-only inference is slow.
-
 ## Add a real domain later
 
 1. Point the domain's DNS A/AAAA record to the server.
@@ -142,6 +161,16 @@ sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml res
 ```
 
 Backups are written to `deploy/data/backups` daily at `02:30`, with 14 days retained. Copy them off the server regularly.
+
+## Authentication
+
+Local passwords are disabled in production by `ProductionConfig`. Enable Active
+Directory with `AD_AUTH_ENABLED=1` and fill the `AD_*` values in `deploy/.env`
+before the first login. The installer refuses to start with AD enabled and
+missing server/DN settings, or a missing LDAPS CA file.
+
+See `DEPLOYMENT.md` for group preparation, LDAPS certificates, role mapping and
+troubleshooting.
 
 To update the application, transfer the new source bundle and rebuild:
 

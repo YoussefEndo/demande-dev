@@ -1,17 +1,12 @@
 import re
-from datetime import datetime
 
 from app.extensions import db
 from app.models import (
     AuditAction,
     AuditLog,
-    BesoinResume,
-    CahierCharges,
-    CahierStatut,
     DevelopmentRequest,
     Priority,
     RequestType,
-    ResumeStatut,
     Role,
     Status,
 )
@@ -57,42 +52,6 @@ def audit_en_base(app, demande_id):
         ]
 
 
-def ajouter_resume_confirme(app, demande_id, conversation_id):
-    with app.app_context():
-        resume = BesoinResume(
-            conversation_id=conversation_id,
-            demande_id=demande_id,
-            contenu="Résumé confirmé de test.",
-            statut=ResumeStatut.CONFIRME,
-            confirmed_at=datetime.now(),
-        )
-        db.session.add(resume)
-        db.session.commit()
-        return resume.id
-
-
-def ajouter_cahier(app, demande_id, resume_id, auteur_id, statut=CahierStatut.CONFIRME):
-    with app.app_context():
-        confirme = statut == CahierStatut.CONFIRME
-        cahier = CahierCharges(
-            demande_id=demande_id,
-            resume_id=resume_id,
-            auteur_id=auteur_id,
-            statut=statut,
-            numero_version=1 if confirme else 0,
-            confirme_par_id=auteur_id if confirme else None,
-            confirmed_at=datetime.now() if confirme else None,
-        )
-        db.session.add(cahier)
-        db.session.commit()
-        return cahier.id
-
-
-def rendre_approuvable(app, demande_id, demandeur_id, conversation_id):
-    resume_id = ajouter_resume_confirme(app, demande_id, conversation_id)
-    return ajouter_cahier(app, demande_id, resume_id, demandeur_id)
-
-
 def post_responsable(client, url, token_url, **donnees):
     payload = {"csrf_token": jeton_page(client, token_url)}
     payload.update(donnees)
@@ -111,11 +70,11 @@ class TestEspaceIT:
         demandeur_id = create_user(email="demandeur@test.fr")
         create_demande(demandeur_id=demandeur_id, titre="Demande soumise visible", statut=Status.SOUMISE)
         create_demande(demandeur_id=demandeur_id, titre="Brouillon invisible", statut=Status.BROUILLON)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         html = client.get("/responsable").get_data(as_text=True)
-        assert "Espace Responsable IT" in html
+        assert "Espace IT" in html
         assert "Demande soumise visible" in html
         assert "Brouillon invisible" not in html
 
@@ -138,7 +97,7 @@ class TestEspaceIT:
         demandeur_id = create_user(email="demandeur@test.fr")
         create_demande(demandeur_id=demandeur_id, titre="Demande en attente", statut=Status.SOUMISE)
         create_demande(demandeur_id=demandeur_id, titre="Demande en analyse", statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         html = client.get("/responsable?statut=SOUMISE").get_data(as_text=True)
@@ -152,7 +111,7 @@ class TestEspaceIT:
     def test_filtre_brouillon_ignore(self, client, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         create_demande(demandeur_id=demandeur_id, titre="Brouillon cache", statut=Status.BROUILLON)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         html = client.get("/responsable?statut=BROUILLON").get_data(as_text=True)
@@ -163,7 +122,7 @@ class TestTransitionsValides:
     def test_prise_en_analyse(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.SOUMISE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -183,7 +142,7 @@ class TestTransitionsValides:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -219,12 +178,10 @@ class TestTransitionsValides:
         assert audit[-1]["nouveau"] == Status.SOUMISE
         assert audit[-1]["user_id"] == demandeur_id
 
-    def test_approbation_avec_conditions(self, client, app, create_user, create_demande, create_conversation, login):
+    def test_approbation(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
-        conversation_id = create_conversation(user_id=demandeur_id)
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        rendre_approuvable(app, demande_id, demandeur_id, conversation_id)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -241,7 +198,7 @@ class TestTransitionsValides:
     def test_refus_avec_justification(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -258,18 +215,16 @@ class TestTransitionsValides:
         assert audit[-1]["commentaire"] == "Le besoin sort du périmètre de l'équipe cette année."
 
     def test_parcours_complet_avec_reprise_apres_renvoi(
-        self, client, app, create_user, create_demande, create_conversation, login
+        self, client, app, create_user, create_demande, login
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
-        conversation_id = create_conversation(user_id=demandeur_id)
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.BROUILLON)
-        rendre_approuvable(app, demande_id, demandeur_id, conversation_id)
 
         login("demandeur@test.fr")
         post_responsable(client, f"/demandes/{demande_id}/soumettre", f"/demandes/{demande_id}")
         deconnecter(client)
 
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         post_responsable(client, f"/responsable/demandes/{demande_id}/analyse", f"/demandes/{demande_id}")
         post_responsable(
@@ -311,7 +266,7 @@ class TestTransitionsInvalides:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.SOUMISE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -324,7 +279,7 @@ class TestTransitionsInvalides:
     def test_analyse_dun_brouillon_403(self, client, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.BROUILLON)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = client.post(
@@ -333,12 +288,10 @@ class TestTransitionsInvalides:
         )
         assert response.status_code == 403
 
-    def test_approbation_depuis_a_clarifier_bloquee(self, client, app, create_user, create_demande, create_conversation, login):
+    def test_approbation_depuis_a_clarifier_bloquee(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
-        conversation_id = create_conversation(user_id=demandeur_id)
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.A_CLARIFIER)
-        rendre_approuvable(app, demande_id, demandeur_id, conversation_id)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -351,7 +304,7 @@ class TestTransitionsInvalides:
     def test_transition_depuis_approuvee_bloquee(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -364,7 +317,7 @@ class TestTransitionsInvalides:
     def test_transition_depuis_refusee_bloquee(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.REFUSEE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -391,77 +344,11 @@ class TestTransitionsInvalides:
         assert response.status_code == 403
 
 
-class TestConditionsApprobation:
-    def test_approbation_sans_resume_bloquee(self, client, app, create_user, create_demande, login):
-        demandeur_id = create_user(email="demandeur@test.fr")
-        demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
-        login("responsable@test.fr")
-
-        response = post_responsable(
-            client, f"/responsable/demandes/{demande_id}/approbation", f"/demandes/{demande_id}"
-        )
-        html = response.get_data(as_text=True)
-        assert "Approbation impossible" in html
-        assert "résumé du besoin confirmé" in html
-        assert demande_en_base(app, demande_id).statut == Status.EN_ANALYSE
-        assert audit_en_base(app, demande_id) == []
-
-    def test_approbation_sans_cahier_bloquee(self, client, app, create_user, create_demande, create_conversation, login):
-        demandeur_id = create_user(email="demandeur@test.fr")
-        conversation_id = create_conversation(user_id=demandeur_id)
-        demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        ajouter_resume_confirme(app, demande_id, conversation_id)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
-        login("responsable@test.fr")
-
-        response = post_responsable(
-            client, f"/responsable/demandes/{demande_id}/approbation", f"/demandes/{demande_id}"
-        )
-        html = response.get_data(as_text=True)
-        assert "Approbation impossible" in html
-        assert "cahier des charges est requis" in html
-        assert demande_en_base(app, demande_id).statut == Status.EN_ANALYSE
-
-    def test_approbation_avec_cahier_non_confirme_bloquee(
-        self, client, app, create_user, create_demande, create_conversation, login
-    ):
-        demandeur_id = create_user(email="demandeur@test.fr")
-        conversation_id = create_conversation(user_id=demandeur_id)
-        demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        resume_id = ajouter_resume_confirme(app, demande_id, conversation_id)
-        ajouter_cahier(
-            app, demande_id, resume_id, demandeur_id, statut=CahierStatut.BROUILLON
-        )
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
-        login("responsable@test.fr")
-
-        response = post_responsable(
-            client, f"/responsable/demandes/{demande_id}/approbation", f"/demandes/{demande_id}"
-        )
-        html = response.get_data(as_text=True)
-        assert "Approbation impossible" in html
-        assert "cahier des charges doit être confirmé" in html
-        assert demande_en_base(app, demande_id).statut == Status.EN_ANALYSE
-
-    def test_detail_montre_etat_des_conditions(self, client, app, create_user, create_demande, login):
-        demandeur_id = create_user(email="demandeur@test.fr")
-        demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
-        login("responsable@test.fr")
-
-        html = client.get(f"/demandes/{demande_id}").get_data(as_text=True)
-        assert "Analyse IT" in html
-        assert "Résumé du besoin confirmé : manquant" in html
-        assert "Cahier des charges : manquant" in html
-        assert "Avant d'approuver, il manque" in html or "Avant d&#39;approuver, il manque" in html
-
-
 class TestClarificationEtReponse:
     def test_clarification_message_vide_refusee(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -531,7 +418,7 @@ class TestRefus:
     def test_refus_sans_justification_bloque(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -570,7 +457,7 @@ class TestRefus:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         post_responsable(
             client,
@@ -590,7 +477,7 @@ class TestCommentaireInterne:
     def test_responsable_ajoute_commentaire(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.SOUMISE)
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -639,7 +526,7 @@ class TestCommentaireInterne:
     def test_commentaire_vide_refuse(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.SOUMISE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_responsable(
@@ -656,7 +543,7 @@ class TestCommentaireInterne:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.SOUMISE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         post_responsable(
             client,
@@ -676,7 +563,7 @@ class TestCommentaireInterne:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.SOUMISE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         post_responsable(
             client,
@@ -704,7 +591,7 @@ class TestDroits:
             )
             assert response.status_code == 403
 
-    def test_admin_ne_peut_pas_transitionner(self, client, create_user, create_demande, login):
+    def test_admin_peut_transitionner_une_demande(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.SOUMISE)
         create_user(email="admin@test.fr", role=Role.ADMIN)
@@ -714,9 +601,11 @@ class TestDroits:
             f"/responsable/demandes/{demande_id}/analyse",
             data={"csrf_token": jeton_page(client, f"/demandes/{demande_id}")},
         )
-        assert response.status_code == 403
+        assert response.status_code == 302
+        with app.app_context():
+            assert db.session.get(DevelopmentRequest, demande_id).statut == Status.EN_ANALYSE
 
-    def test_admin_voit_les_conditions_sans_boutons(self, client, create_user, create_demande, login):
+    def test_admin_voit_les_actions_danalyse(self, client, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
         create_user(email="admin@test.fr", role=Role.ADMIN)
@@ -724,10 +613,9 @@ class TestDroits:
 
         html = client.get(f"/demandes/{demande_id}").get_data(as_text=True)
         assert "Analyse IT" in html
-        assert "Résumé du besoin confirmé : manquant" in html
-        assert "Prendre en analyse" not in html
-        assert "Approuver la demande" not in html
-        assert "Refuser la demande" not in html
+        assert "Approuver la demande" in html
+        assert "Demander une clarification" in html
+        assert "Refuser la demande" in html
 
     def test_autre_demandeur_detail_403(self, client, create_user, create_demande, login):
         autre_id = create_user(email="autre@test.fr")
@@ -795,7 +683,7 @@ class TestAudit:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.BROUILLON)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
 
         login("demandeur@test.fr")
         post_responsable(client, f"/demandes/{demande_id}/soumettre", f"/demandes/{demande_id}")

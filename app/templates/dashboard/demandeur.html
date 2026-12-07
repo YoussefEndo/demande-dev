@@ -1,132 +1,149 @@
 {% from "macros.html" import icon, badge, card, stat_card %}
 
-<div class="page-header">
-    <div>
-        <h1>Tableau de bord</h1>
-        <p class="page-subtitle">Bonjour {{ current_user.nom }}, voici les prochaines étapes de vos demandes.</p>
-    </div>
-    <div class="page-actions">
-        <a class="btn btn-primary" href="{{ url_for('demandes.nouvelle') }}">{{ icon("plus") }} Nouvelle demande</a>
-    </div>
-</div>
-
-{% if total_demandes == 0 and not projets %}
-<section class="card">
-    <div class="empty-state">
-        <p>Vous n'avez pas encore de demande.</p>
-        <p class="text-muted">Décrivez votre besoin en quelques lignes : l'équipe IT vous répondra ensuite.</p>
-        <a class="btn btn-primary" href="{{ url_for('demandes.nouvelle') }}">Créer ma première demande</a>
-    </div>
-</section>
-{% else %}
-<section class="card action-card">
-    <header class="card-header">
-        <h2 class="card-title">À faire</h2>
-        <p class="card-subtitle">Les actions qui attendent votre réponse.</p>
+<div class="demandeur-dashboard">
+    <header class="dd-header">
+        <div class="dd-header-text">
+            <p class="dd-eyebrow">{{ t("Espace demandeur") }}</p>
+            <h1 class="dd-title">{{ t("Tableau de bord") }}</h1>
+            <p class="dd-subtitle">{{ t("Bonjour") }} {{ current_user.nom }}, {{ t("voici les prochaines étapes de vos demandes.") }}</p>
+        </div>
+        <div class="dd-header-actions">
+            <a class="btn btn-primary dd-cta" href="{{ url_for('demandes.nouvelle') }}">
+                {{ icon("plus") }} {{ t("Nouvelle demande") }}
+            </a>
+        </div>
     </header>
-    <div class="card-body">
-        {% if brouillons or demandes_a_clarifier or livrables %}
-        <div class="action-grid">
+
+    {% if total_demandes == 0 and not projets %}
+    <section class="dd-empty">
+        <div class="dd-empty-icon" aria-hidden="true">{{ icon("file") }}</div>
+        <h2 class="dd-empty-title">{{ t("Vous n'avez pas encore de demande.") }}</h2>
+        <p class="dd-empty-text">{{ t("Décrivez votre besoin en quelques lignes : l'équipe IT vous répondra ensuite.") }}</p>
+        <a class="btn btn-primary" href="{{ url_for('demandes.nouvelle') }}">{{ t("Créer ma première demande") }}</a>
+    </section>
+    {% else %}
+    {% if brouillons or demandes_a_clarifier or livrables %}
+    <section class="dd-action-card">
+        <header class="dd-section-head">
+            <h2 class="dd-section-title">{{ t("À faire") }}</h2>
+            <p class="dd-section-subtitle">{{ t("Les actions qui attendent votre réponse.") }}</p>
+        </header>
+        <div class="dd-action-grid">
             {% if brouillons %}
-            <article class="action-item">
-                <span class="action-icon">{{ icon("edit") }}</span>
-                <div class="action-content">
-                    <strong>{{ brouillons|length }} brouillon{{ 's' if brouillons|length > 1 else '' }} à terminer</strong>
-                    <p class="action-meta">Enregistrez ou soumettez votre demande.</p>
+            <article class="dd-action-item">
+                <span class="dd-action-icon">{{ icon("edit") }}</span>
+                <div class="dd-action-content">
+                    <strong>{{ count_label(brouillons|length, "brouillon", "brouillons") }} {{ t("à terminer") }}</strong>
+                    <p class="dd-action-meta">{{ t("Enregistrez ou soumettez votre demande.") }}</p>
                 </div>
-                <a class="btn btn-secondary btn-sm" href="{{ url_for('demandes.liste', groupe='brouillons') }}">Voir</a>
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('demandes.liste', groupe='brouillons') }}">{{ t("Voir") }}</a>
             </article>
             {% endif %}
 
             {% if demandes_a_clarifier %}
-            <article class="action-item">
-                <span class="action-icon">{{ icon("bell") }}</span>
-                <div class="action-content">
-                    <strong>{{ demandes_a_clarifier|length }} demande{{ 's' if demandes_a_clarifier|length > 1 else '' }} à compléter</strong>
-                    <p class="action-meta">L'équipe IT attend des précisions de votre part.</p>
+            <article class="dd-action-item">
+                <span class="dd-action-icon">{{ icon("bell") }}</span>
+                <div class="dd-action-content">
+                    <strong>{{ count_label(demandes_a_clarifier|length, "demande", "demandes") }} {{ t("à compléter") }}</strong>
+                    <p class="dd-action-meta">{{ t("L'équipe IT attend des précisions de votre part.") }}</p>
                 </div>
-                <a class="btn btn-secondary btn-sm" href="{{ url_for('demandes.liste', groupe='action') }}">Voir</a>
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('demandes.liste', groupe='action') }}">{{ t("Voir") }}</a>
             </article>
             {% endif %}
 
             {% if livrables %}
-            <article class="action-item">
-                <span class="action-icon">{{ icon("check") }}</span>
-                <div class="action-content">
-                    <strong>{{ livrables|length }} livrable{{ 's' if livrables|length > 1 else '' }} à valider</strong>
-                    <p class="action-meta">
-                        {{ livrables[0].livrable.titre }}{% if livrables|length > 1 %} · +{{ livrables|length - 1 }} autre{{ 's' if livrables|length > 2 else '' }}{% endif %}
+            <article class="dd-action-item">
+                <span class="dd-action-icon">{{ icon("check") }}</span>
+                <div class="dd-action-content">
+                    <strong>{{ count_label(livrables|length, "livrable", "livrables") }} {{ t("à valider") }}</strong>
+                    <p class="dd-action-meta">
+                        {{ livrables[0].livrable.titre }}{% if livrables|length > 1 %} · +{{ livrables|length - 1 }} {{ t("autre(s)") }}{% endif %}
                     </p>
                 </div>
-                <a class="btn btn-secondary btn-sm" href="{{ url_for('livrables.detail', livrable_id=livrables[0].livrable_id) }}">Ouvrir</a>
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('livrables.detail', livrable_id=livrables[0].livrable_id) }}">{{ t("Ouvrir") }}</a>
             </article>
             {% endif %}
         </div>
-        {% else %}
-        <p class="text-muted">Vous êtes à jour : aucune action n'est requise.</p>
+    </section>
+    {% else %}
+    <section class="dd-action-card dd-action-card--quiet">
+        <p class="dd-quiet">{{ t("Vous êtes à jour : aucune action n'est requise.") }}</p>
+    </section>
+    {% endif %}
+
+    <div class="dd-stats">
+        {% for stat in stats %}
+        {{ stat_card(stat.label, stat.value, stat.icon) }}
+        {% endfor %}
+        {{ stat_card(t("Total demandes"), total_demandes, "file") }}
+    </div>
+
+    <div class="dd-grid">
+        <section class="dd-card dd-card--requests">
+            <header class="dd-card-head">
+                <div>
+                    <h2 class="dd-card-title">{{ t("Mes demandes récentes") }}</h2>
+                    <p class="dd-card-subtitle">{{ t("Vos 5 dernières demandes mises à jour.") }}</p>
+                </div>
+                <div class="dd-card-actions">
+                    <a class="dd-link-more" href="{{ url_for('demandes.liste') }}">{{ t("Voir toutes mes demandes") }}</a>
+                </div>
+            </header>
+            <div class="dd-table-wrap">
+                <table class="table dd-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ t("Référence") }}</th>
+                            <th scope="col">{{ t("Titre") }}</th>
+                            <th scope="col">{{ t("Statut") }}</th>
+                            <th scope="col">{{ t("Mise à jour") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for demande in demandes_recentes %}
+                        <tr>
+                            <td class="mono" data-label="{{ t('Référence') }}">
+                                <a class="table-link" href="{{ url_for('demandes.detail', demande_id=demande.id) }}">{{ demande.reference }}</a>
+                            </td>
+                            <td data-label="{{ t('Titre') }}">{{ demande.titre }}</td>
+                            <td data-label="{{ t('Statut') }}">{{ badge(demande.demandeur_status_label, status_variants.get(demande.statut, "neutral")) }}</td>
+                            <td class="text-muted" data-label="{{ t('Mise à jour') }}">{{ demande.updated_at.strftime("%d/%m/%Y") }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {% if projets %}
+        <section class="dd-card dd-card--projects">
+            <header class="dd-card-head">
+                <div>
+                    <h2 class="dd-card-title">{{ t("Mes projets") }}</h2>
+                    <p class="dd-card-subtitle">{{ t("Avancement de vos projets.") }}</p>
+                </div>
+                <a class="dd-link-more" href="{{ url_for('projets.liste') }}">{{ t("Voir tous mes projets") }}</a>
+            </header>
+            <ul class="dd-project-list">
+                {% for projet in projets[:4] %}
+                <li class="dd-project-item">
+                    <div class="dd-project-head">
+                        <a class="table-link" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ projet.reference }} — {{ projet.nom }}</a>
+                        {{ badge(projet.status_label, projet_statut_variants.get(projet.statut, "neutral")) }}
+                    </div>
+                    <div class="progression">
+                        <div class="progression-barre">
+                            <div class="progression-remplissage" style="width: {{ projet.progression }}%"></div>
+                        </div>
+                        <p class="progression-texte">
+                            <strong>{{ projet.progression }} %</strong> — {{ t("{done} / {total} tâche(s) terminée(s)", done=projet.taches_terminees, total=projet.taches|length) }}
+                        </p>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
         {% endif %}
     </div>
-</section>
-
-<div class="stats-grid">
-    {% for stat in stats %}
-    {{ stat_card(stat.label, stat.value, stat.icon) }}
-    {% endfor %}
-</div>
-
-<div class="dashboard-grid{{ ' dashboard-grid-single' if not projets else '' }}">
-    {% call card("Mes demandes récentes", "Vos 5 dernières demandes mises à jour.") %}
-    <div class="table-wrap">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Référence</th>
-                    <th>Titre</th>
-                    <th>Statut</th>
-                    <th>Mise à jour</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for demande in demandes_recentes %}
-                <tr>
-                    <td class="mono" data-label="Référence">
-                        <a class="table-link" href="{{ url_for('demandes.detail', demande_id=demande.id) }}">{{ demande.reference }}</a>
-                    </td>
-                    <td data-label="Titre">{{ demande.titre }}</td>
-                    <td data-label="Statut">{{ badge(demande.demandeur_status_label, status_variants.get(demande.statut, "neutral")) }}</td>
-                    <td class="text-muted" data-label="Mise à jour">{{ demande.updated_at.strftime("%d/%m/%Y") }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    <a class="link-more" href="{{ url_for('demandes.liste') }}">Voir toutes mes demandes</a>
-    {% endcall %}
-
-    {% if projets %}
-    {% call card("Mes projets", "Avancement de vos projets.") %}
-    <ul class="dashboard-list">
-        {% for projet in projets[:4] %}
-        <li class="dashboard-list-item dashboard-list-projet">
-            <div class="dashboard-projet-corps">
-                <div class="dashboard-projet-entete">
-                    <a class="table-link" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ projet.reference }} — {{ projet.nom }}</a>
-                    {{ badge(projet.status_label, projet_statut_variants.get(projet.statut, "neutral")) }}
-                </div>
-                <div class="progression">
-                    <div class="progression-barre">
-                        <div class="progression-remplissage" style="width: {{ projet.progression }}%"></div>
-                    </div>
-                    <p class="progression-texte">
-                        <strong>{{ projet.progression }} %</strong> — {{ projet.taches_terminees }} / {{ projet.taches|length }} tâche(s) terminée(s)
-                    </p>
-                </div>
-            </div>
-        </li>
-        {% endfor %}
-    </ul>
-    <a class="link-more" href="{{ url_for('projets.liste') }}">Voir tous mes projets</a>
-    {% endcall %}
     {% endif %}
 </div>
-{% endif %}

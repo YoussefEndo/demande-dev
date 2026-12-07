@@ -1,24 +1,87 @@
-{% from "macros.html" import flash_messages %}
+{% from "macros.html" import icon, flash_messages %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ current_language }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B0F19">
     <title>{% block title %}{{ parametres_app.nom_application }}{% endblock %}</title>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/aurora.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth3d.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/matte.css') }}">
 </head>
 <body class="auth-body">
-    <main class="auth-page">
-        <div class="auth-card">
-            <a class="auth-brand" href="{{ url_for('main.index') }}">
-                <span class="brand-logo">{{ parametres_app.initiales }}</span>
-                <span>{{ parametres_app.nom_application }}</span>
-            </a>
+    <div class="auth-topbar-actions">
+        <button class="theme-toggle auth-theme-toggle" type="button" data-theme-toggle
+                aria-label="{{ t('Changer de thème') }}" title="{{ t('Changer de thème') }}" aria-pressed="false">
+            <span class="theme-toggle-sun">{{ icon("sun") }}</span>
+            <span class="theme-toggle-moon">{{ icon("moon") }}</span>
+        </button>
+        <a class="lang-toggle auth-language-toggle" href="{{ url_for('i18n.changer_langue', lang=other_language, next=request.full_path) }}" aria-label="{{ language_switch_label }}" title="{{ language_switch_label }}">
+            {{ other_language|upper }}
+        </a>
+    </div>
 
-            {{ flash_messages() }}
-
-            {% block content %}{% endblock %}
+    <main class="auth-shell">
+        <div class="auth-scene3d" aria-hidden="true">
+            <canvas id="auth3d-canvas"></canvas>
         </div>
+
+        <!-- Left: 3D visual -->
+        <section class="auth-visual" aria-hidden="true">
+            <div class="auth-visual-inner">
+                <a class="auth-brand auth-brand-light" href="{{ url_for('main.index') }}">
+                    <span class="brand-logo">{{ parametres_app.initiales }}</span>
+                    <span class="auth-brand-text">
+                        <span class="auth-brand-name">{{ parametres_app.nom_application }}</span>
+                        <span class="auth-brand-org">
+                            {% if parametres_app.afficher_organisation and parametres_app.nom_organisation %}
+                            {{ parametres_app.nom_organisation }}
+                            {% else %}
+                            {{ t("Espace de demandes") }}
+                            {% endif %}
+                        </span>
+                    </span>
+                </a>
+
+                <div class="auth-visual-copy">
+                    <p class="auth-eyebrow"><span class="auth-eyebrow-dot"></span>{{ t("Plateforme interne") }}</p>
+                    <h2 class="auth-visual-title">{{ t("Pilotez vos demandes de développement.") }}</h2>
+                    <p class="auth-visual-text">{{ t("Centralisez vos demandes, suivez vos projets et collaborez avec l'équipe IT dans un espace unique.") }}</p>
+                </div>
+
+                <p class="auth-visual-note">{{ t("Accès réservé aux utilisateurs autorisés.") }}</p>
+            </div>
+        </section>
+
+        <!-- Right: form -->
+        <section class="auth-panel">
+            <div class="auth-panel-inner">
+                <a class="auth-brand auth-brand-compact" href="{{ url_for('main.index') }}">
+                    <span class="brand-logo">{{ parametres_app.initiales }}</span>
+                    <span class="auth-brand-text">
+                        <span class="auth-brand-name">{{ parametres_app.nom_application }}</span>
+                        <span class="auth-brand-org">{{ t("Espace de demandes") }}</span>
+                    </span>
+                </a>
+
+                {{ flash_messages() }}
+
+                {% block content %}{% endblock %}
+
+                <footer class="auth-footer">
+                    <span class="auth-footer-badge">{{ icon("lock") }} {{ t("Connexion sécurisée") }}</span>
+                    <span class="auth-footer-copy">© {{ parametres_app.nom_application }}</span>
+                </footer>
+            </div>
+        </section>
     </main>
+
+    <script src="{{ url_for('static', filename='js/three.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth3dwebgl.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

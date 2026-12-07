@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}{{ "Modifier la tâche" if tache else "Nouvelle tâche" }} - {{ projet.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Modifier la tâche") if tache else t("Nouvelle tâche") }} - {{ projet.reference }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
         <p class="page-kicker mono">{{ projet.reference }}</p>
-        <h1>{{ "Modifier la tâche" if tache else "Nouvelle tâche" }}</h1>
+        <h1>{{ t("Modifier la tâche") if tache else t("Nouvelle tâche") }}</h1>
         <p class="page-subtitle">
-            {% if tache %}{{ tache.titre }}{% else %}Ajoutez une tâche au projet « {{ projet.nom }} ».{% endif %}
+            {% if tache %}{{ tache.titre }}{% else %}{{ t("Ajoutez une tâche au projet « {name} ».", name=projet.nom) }}{% endif %}
         </p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">Annuler</a>
+        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ t("Annuler") }}</a>
     </div>
 </div>
 
@@ -25,7 +25,7 @@
                 {{ form.titre.label(class="form-label") }}
                 {{ form.titre(class="form-input", autocomplete="off") }}
                 {% for error in form.titre.errors %}
-                <p class="form-error">{{ error }}</p>
+                <p class="form-error">{{ t(error) }}</p>
                 {% endfor %}
             </div>
 
@@ -33,7 +33,7 @@
                 {{ form.description.label(class="form-label") }}
                 {{ form.description(class="form-input form-textarea", rows=4) }}
                 {% for error in form.description.errors %}
-                <p class="form-error">{{ error }}</p>
+                <p class="form-error">{{ t(error) }}</p>
                 {% endfor %}
             </div>
 
@@ -42,14 +42,14 @@
                     {{ form.priorite.label(class="form-label") }}
                     {{ form.priorite(class="form-input") }}
                     {% for error in form.priorite.errors %}
-                    <p class="form-error">{{ error }}</p>
+                    <p class="form-error">{{ t(error) }}</p>
                     {% endfor %}
                 </div>
                 <div class="form-group">
                     {{ form.assigne_id.label(class="form-label") }}
                     {{ form.assigne_id(class="form-input") }}
                     {% for error in form.assigne_id.errors %}
-                    <p class="form-error">{{ error }}</p>
+                    <p class="form-error">{{ t(error) }}</p>
                     {% endfor %}
                 </div>
             </div>
@@ -59,7 +59,7 @@
                     {{ form.date_limite.label(class="form-label") }}
                     {{ form.date_limite(class="form-input") }}
                     {% for error in form.date_limite.errors %}
-                    <p class="form-error">{{ error }}</p>
+                    <p class="form-error">{{ t(error) }}</p>
                     {% endfor %}
                 </div>
             </div>

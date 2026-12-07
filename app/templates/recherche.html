@@ -1,40 +1,40 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge, card, icon %}
 
-{% block title %}Recherche - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Recherche") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <h1>Recherche globale</h1>
-        <p class="page-subtitle">Demandes, projets, tâches et utilisateurs accessibles.</p>
+        <h1>{{ t("Recherche globale") }}</h1>
+        <p class="page-subtitle">{{ t("Demandes, projets, tâches et utilisateurs accessibles.") }}</p>
     </div>
 </div>
 
 <section class="card filters-card">
     <form method="get" action="{{ url_for('recherche.index') }}" class="filters" role="search">
-        <label class="visually-hidden" for="recherche-globale">Terme de recherche</label>
-        <input class="form-input filters-search" id="recherche-globale" type="search" name="q" value="{{ q }}" placeholder="Titre, référence, description, nom..." autofocus>
-        <button class="btn btn-primary" type="submit">{{ icon("search") }} Rechercher</button>
-        {% if q %}<a class="btn btn-secondary" href="{{ url_for('recherche.index') }}">Effacer</a>{% endif %}
+        <label class="visually-hidden" for="recherche-globale">{{ t("Terme de recherche") }}</label>
+        <input class="form-input filters-search" id="recherche-globale" type="search" name="q" value="{{ q }}" placeholder="{{ t('Titre, référence, description, nom...') }}" autofocus>
+        <button class="btn btn-primary" type="submit">{{ icon("search") }} {{ t("Rechercher") }}</button>
+        {% if q %}<a class="btn btn-secondary" href="{{ url_for('recherche.index') }}">{{ t("Effacer") }}</a>{% endif %}
     </form>
 </section>
 
 {% if not q %}
 <section class="card">
     <div class="empty-state">
-        <p>Saisissez un terme pour lancer une recherche globale.</p>
+        <p>{{ t("Saisissez un terme pour lancer une recherche globale.") }}</p>
     </div>
 </section>
 {% elif not categories %}
 <section class="card">
     <div class="empty-state">
-        <p>Aucun résultat ne correspond à « {{ q }} ».</p>
-        <a class="link-more" href="{{ url_for('recherche.index') }}">Effacer la recherche</a>
+        <p>{{ t("Aucun résultat ne correspond à « {query} ».", query=q) }}</p>
+        <a class="link-more" href="{{ url_for('recherche.index') }}">{{ t("Effacer la recherche") }}</a>
     </div>
 </section>
 {% else %}
-<p class="search-summary">{{ total }} résultat(s) pour « {{ q }} ».</p>
+<p class="search-summary">{{ t("{count} résultat(s) pour « {query} ».", count=total, query=q) }}</p>
 
 {% for categorie in categories %}
 {% call card(categorie.label ~ " (" ~ categorie.total ~ ")") %}
@@ -43,88 +43,88 @@
         {% if categorie.cle == "demandes" %}
         <thead>
             <tr>
-                <th>Référence</th>
-                <th>Titre</th>
-                <th>Statut</th>
-                <th>Dernière mise à jour</th>
+                <th scope="col">{{ t("Référence") }}</th>
+                <th scope="col">{{ t("Titre") }}</th>
+                <th scope="col">{{ t("Statut") }}</th>
+                <th scope="col">{{ t("Dernière mise à jour") }}</th>
             </tr>
         </thead>
         <tbody>
             {% for d in categorie.resultats %}
             <tr>
-                <td class="mono" data-label="Référence">
+                <td class="mono" data-label="{{ t('Référence') }}">
                     <a class="table-link" href="{{ url_for('demandes.detail', demande_id=d.id) }}">{{ d.reference }}</a>
                 </td>
-                <td data-label="Titre">{{ d.titre }}</td>
-                <td data-label="Statut">{{ badge(d.status_label, status_variants.get(d.statut, "neutral")) }}</td>
-                <td class="text-muted" data-label="Dernière mise à jour">{{ d.updated_at.strftime("%d/%m/%Y") }}</td>
+                <td data-label="{{ t('Titre') }}">{{ d.titre }}</td>
+                <td data-label="{{ t('Statut') }}">{{ badge(d.status_label, status_variants.get(d.statut, "neutral")) }}</td>
+                <td class="text-muted" data-label="{{ t('Dernière mise à jour') }}">{{ d.updated_at.strftime("%d/%m/%Y") }}</td>
             </tr>
             {% endfor %}
         </tbody>
         {% elif categorie.cle == "projets" %}
         <thead>
             <tr>
-                <th>Référence</th>
-                <th>Nom</th>
-                <th>Statut</th>
-                <th>Dernière mise à jour</th>
+                <th scope="col">{{ t("Référence") }}</th>
+                <th scope="col">{{ t("Nom") }}</th>
+                <th scope="col">{{ t("Statut") }}</th>
+                <th scope="col">{{ t("Dernière mise à jour") }}</th>
             </tr>
         </thead>
         <tbody>
             {% for p in categorie.resultats %}
             <tr>
-                <td class="mono" data-label="Référence">
+                <td class="mono" data-label="{{ t('Référence') }}">
                     <a class="table-link" href="{{ url_for('projets.detail', projet_id=p.id) }}">{{ p.reference }}</a>
                 </td>
-                <td data-label="Nom">{{ p.nom }}</td>
-                <td data-label="Statut">{{ badge(p.status_label, projet_statut_variants.get(p.statut, "neutral")) }}</td>
-                <td class="text-muted" data-label="Dernière mise à jour">{{ p.updated_at.strftime("%d/%m/%Y") }}</td>
+                <td data-label="{{ t('Nom') }}">{{ p.nom }}</td>
+                <td data-label="{{ t('Statut') }}">{{ badge(p.status_label, projet_statut_variants.get(p.statut, "neutral")) }}</td>
+                <td class="text-muted" data-label="{{ t('Dernière mise à jour') }}">{{ p.updated_at.strftime("%d/%m/%Y") }}</td>
             </tr>
             {% endfor %}
         </tbody>
         {% elif categorie.cle == "taches" %}
         <thead>
             <tr>
-                <th>Identifiant</th>
-                <th>Tâche</th>
-                <th>Projet</th>
-                <th>Statut</th>
-                <th>Dernière mise à jour</th>
+                <th scope="col">{{ tr("Identifiant") }}</th>
+                <th scope="col">{{ t("Tâche") }}</th>
+                <th scope="col">{{ t("Projet") }}</th>
+                <th scope="col">{{ t("Statut") }}</th>
+                <th scope="col">{{ t("Dernière mise à jour") }}</th>
             </tr>
         </thead>
         <tbody>
             {% for t in categorie.resultats %}
             <tr>
-                <td class="mono" data-label="Identifiant">T-{{ t.id }}</td>
-                <td data-label="Tâche">
+                <td class="mono" data-label="{{ tr('Identifiant') }}">T-{{ t.id }}</td>
+                <td data-label="{{ tr('Tâche') }}">
                     <a class="table-link" href="{{ url_for('projets.detail', projet_id=t.projet_id) }}#tache-{{ t.id }}">{{ t.titre }}</a>
                 </td>
-                <td class="mono" data-label="Projet">
+                <td class="mono" data-label="{{ tr('Projet') }}">
                     <a class="table-link" href="{{ url_for('projets.detail', projet_id=t.projet_id) }}">{{ t.projet.reference }}</a>
                 </td>
-                <td data-label="Statut">{{ badge(t.statut_label, tache_statut_variants.get(t.statut, "neutral")) }}</td>
-                <td class="text-muted" data-label="Dernière mise à jour">{{ t.updated_at.strftime("%d/%m/%Y") }}</td>
+                <td data-label="{{ tr('Statut') }}">{{ badge(t.statut_label, tache_statut_variants.get(t.statut, "neutral")) }}</td>
+                <td class="text-muted" data-label="{{ tr('Dernière mise à jour') }}">{{ t.updated_at.strftime("%d/%m/%Y") }}</td>
             </tr>
             {% endfor %}
         </tbody>
         {% else %}
         <thead>
             <tr>
-                <th>Nom d'utilisateur</th>
-                <th>Nom</th>
-                <th>Rôle</th>
-                <th>Inscription</th>
+                <th scope="col">{{ t("Nom d'utilisateur") }}</th>
+                <th scope="col">{{ t("Nom") }}</th>
+                <th scope="col">{{ t("Rôle") }}</th>
+                <th scope="col">{{ t("Inscription") }}</th>
             </tr>
         </thead>
         <tbody>
             {% for u in categorie.resultats %}
             <tr>
-                <td class="mono" data-label="Nom d'utilisateur">
+                <td class="mono" data-label="{{ t("Nom d'utilisateur") }}">
                     <a class="table-link" href="{{ url_for('main.admin_utilisateurs', q=u.username) }}">{{ u.username }}</a>
                 </td>
-                <td data-label="Nom">{{ u.nom }}</td>
-                <td data-label="Rôle">{{ badge(u.role_label, "neutral") }}</td>
-                <td class="text-muted" data-label="Inscription">{{ u.created_at.strftime("%d/%m/%Y") }}</td>
+                <td data-label="{{ t('Nom') }}">{{ u.nom }}</td>
+                <td data-label="{{ t('Rôle') }}">{{ badge(u.role_label, "neutral") }}</td>
+                <td class="text-muted" data-label="{{ t('Inscription') }}">{{ u.created_at.strftime("%d/%m/%Y") }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -132,7 +132,7 @@
     </table>
 </div>
 {% if categorie.total > categorie.resultats|length %}
-<a class="link-more" href="{{ categorie.lien }}">Voir les {{ categorie.total }} résultats</a>
+<a class="link-more" href="{{ categorie.lien }}">{{ t("Voir les {count} résultats", count=categorie.total) }}</a>
 {% endif %}
 {% endcall %}
 {% endfor %}

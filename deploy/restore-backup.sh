@@ -25,13 +25,22 @@ if [ ! -f "$ENV_FILE" ]; then
   exit 1
 fi
 
-set -a
-. "$ENV_FILE"
-set +a
+SITE_URL="$(grep -E '^APP_BASE_URL=' "$ENV_FILE" | tail -n 1 | cut -d= -f2- | sed -e 's/^["'\'']//' -e 's/["'\'']$//')"
+SITE_URL="${SITE_URL%/}"
+if [ -z "$SITE_URL" ]; then
+  echo "APP_BASE_URL est absent de $ENV_FILE." >&2
+  exit 1
+fi
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 unzip -q "$ARCHIVE" -d "$TMP_DIR"
+# The app container runs as UID 1000; the temporary directory created by
+# root must stay traversable for the livrables copy.
+chmod 755 "$TMP_DIR"
+if [ -d "$TMP_DIR/livrables" ]; then
+  chmod -R a+rX "$TMP_DIR/livrables"
+fi
 
 if [ ! -f "$TMP_DIR/demande_dev.dump" ]; then
   echo "Le fichier demande_dev.dump est absent de l'archive." >&2
@@ -47,8 +56,8 @@ esac
 
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop app caddy
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T db \
-  pg_restore --clean --if-exists --no-owner --no-privileges \
-  -U "$POSTGRES_USER" -d "$POSTGRES_DB" < "$TMP_DIR/demande_dev.dump"
+  sh -c 'pg_restore --clean --if-exists --no-owner --no-privileges \
+  -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$TMP_DIR/demande_dev.dump"
 
 if [ -d "$TMP_DIR/livrables" ]; then
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" run --rm --no-deps \
@@ -58,7 +67,6 @@ fi
 
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d
 
-SITE_URL="${APP_BASE_URL%/}"
 for _ in $(seq 1 60); do
   if curl -ksSf --max-time 5 "$SITE_URL/health" >/dev/null 2>&1; then
     echo "Restauration terminée. Application disponible sur $SITE_URL"

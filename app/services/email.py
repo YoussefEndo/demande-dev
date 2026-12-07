@@ -19,6 +19,10 @@ def email_configure():
 def envoyer_email(destinataire, sujet, corps):
     if not email_configure():
         raise EmailNonConfigure("Le serveur SMTP n'est pas configuré.")
+    if current_app.config.get("SMTP_USER") and not current_app.config.get("SMTP_USE_TLS"):
+        raise EmailNonConfigure(
+            "SMTP_USE_TLS est requis lorsque SMTP_USER est configuré."
+        )
 
     message = EmailMessage()
     message["From"] = current_app.config["SMTP_FROM"]

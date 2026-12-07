@@ -9,7 +9,7 @@ DEMO_ACCOUNTS = (
         "responsable",
         "responsable",
         "Rémi Responsable",
-        Role.RESPONSABLE_IT,
+        Role.ADMIN,
         "responsable@demande-dev.local",
     ),
     ("dev", "dev", "Karl Dev", Role.DEVELOPPEUR, "dev1@demande-dev.local"),

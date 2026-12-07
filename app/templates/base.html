@@ -1,69 +1,94 @@
 {% from "macros.html" import icon, flash_messages %}
+{% set est_demandeur = current_user.is_authenticated and current_user.role == "DEMANDEUR" %}
+{% set est_admin_dev = current_user.is_authenticated and current_user.role in ["ADMIN", "DEVELOPPEUR"] %}
+{% set role_space = "Espace demandeur" if est_demandeur else ("Espace développeur" if current_user.is_authenticated and current_user.role == "DEVELOPPEUR" else ("Espace IT" if current_user.is_authenticated else "Espace de demandes")) %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ current_language }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F2F5FA">
     <title>{% block title %}{{ parametres_app.nom_application }}{% endblock %}</title>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {# Shell layout (sidebar, topbar, user menu) is shared by every role. #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/requester.css') }}">
+    {% if est_admin_dev %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    {% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/aurora.css') }}">
+    {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/matte.css') }}">
 </head>
-<body>
-    <a class="skip-link" href="#contenu">Aller au contenu principal</a>
-    {% set est_demandeur = current_user.is_authenticated and current_user.role == "DEMANDEUR" %}
+<body class="{{ 'requester-body admin-body' if est_admin_dev else 'requester-body' }}">
+    <div class="studio-scene3d" aria-hidden="true">
+        <canvas id="studio3d-canvas" data-studio3d-canvas></canvas>
+    </div>
+
+    <a class="skip-link" href="#contenu">{{ t("Aller au contenu principal") }}</a>
+
     <div class="app">
-        <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
-            <div class="sidebar-header">
-                <a class="brand" href="{{ url_for('main.index') }}">
+        <aside class="sidebar requester-sidebar" id="sidebar" aria-label="{{ t('Navigation principale') }}">
+            <div class="requester-sidebar-head">
+                <a class="brand requester-brand" href="{{ url_for('main.index') }}">
                     <span class="brand-logo">{{ parametres_app.initiales }}</span>
-                    <span class="brand-name">{{ parametres_app.nom_application }}</span>
+                    <span class="requester-brand-text">
+                        <span class="brand-name">{{ parametres_app.nom_application }}</span>
+                        <span class="requester-brand-org">
+                            {% if parametres_app.afficher_organisation and parametres_app.nom_organisation %}
+                            {{ parametres_app.nom_organisation }}
+                            {% elif current_user.is_authenticated %}
+                            {{ t(role_space) }}
+                            {% else %}
+                            {{ t("Espace de demandes") }}
+                            {% endif %}
+                        </span>
+                    </span>
                 </a>
-                <button class="icon-btn sidebar-close" id="sidebar-close" type="button" aria-label="Fermer la navigation">
+                <button class="icon-btn requester-sidebar-close" id="sidebar-close" type="button" aria-label="{{ t('Fermer la navigation') }}">
                     {{ icon("close") }}
                 </button>
             </div>
 
-            <nav class="sidebar-nav">
+            <nav class="sidebar-nav requester-nav" aria-label="{{ t('Navigation principale') }}">
+                <span class="requester-nav-label">{{ t("Navigation") }}</span>
                 {% set nav_items = [
-                    ("Tableau de bord", url_for("main.index"), "main.index", "dashboard")
+                    (t("Tableau de bord"), url_for("main.index"), "main.index", "dashboard")
                 ] %}
-                {% if current_user.is_authenticated and current_user.role in ["DEMANDEUR", "RESPONSABLE_IT", "ADMIN"] %}
+                {% if current_user.is_authenticated and current_user.role in ["DEMANDEUR", "ADMIN"] %}
                 {% if est_demandeur %}
                 {% set nav_items = nav_items + [
-                    ("Mes demandes", url_for("demandes.liste"), "demandes.liste", "list"),
-                    ("Nouvelle demande", url_for("demandes.nouvelle"), "demandes.nouvelle", "plus"),
-                    ("Mes projets", url_for("projets.liste"), "projets.liste", "folder"),
-                    ("Aide", url_for("assistant.liste"), "assistant.liste", "chat")
+                    (t("Mes demandes"), url_for("demandes.liste"), "demandes.liste", "list"),
+                    (t("Mes projets"), url_for("projets.liste"), "projets.liste", "folder")
                 ] %}
                 {% else %}
                 {% set nav_items = nav_items + [
-                    ("Demandes", url_for("demandes.liste"), "demandes.liste", "list"),
-                    ("Nouvelle demande", url_for("demandes.nouvelle"), "demandes.nouvelle", "plus"),
-                    ("Assistant IA", url_for("assistant.liste"), "assistant.liste", "chat")
+                    (t("Demandes"), url_for("demandes.liste"), "demandes.liste", "list")
                 ] %}
                 {% endif %}
                 {% endif %}
-                {% if current_user.is_authenticated and current_user.role in ["RESPONSABLE_IT", "ADMIN"] %}
+                {% if current_user.is_authenticated and current_user.role == "ADMIN" %}
                 {% set nav_items = nav_items + [
-                    ("Espace IT", url_for("responsable.liste"), "responsable.liste", "check")
-                ] %}
-                {% endif %}
-                {% if not est_demandeur %}
-                {% set nav_items = nav_items + [
-                    ("Projets", url_for("projets.liste"), "projets.liste", "folder"),
-                    ("Tâches", url_for("recherche.taches"), "recherche.taches", "check"),
-                    ("Recherche", url_for("recherche.index"), "recherche.index", "search")
+                    (t("Espace IT"), url_for("responsable.liste"), "responsable.liste", "check")
                 ] %}
                 {% endif %}
                 {% if current_user.is_authenticated and not est_demandeur %}
+                {% set projets_label = "Mes projets" if current_user.role == "DEVELOPPEUR" else "Projets" %}
                 {% set nav_items = nav_items + [
-                    ("Notifications" ~ (" (" ~ notifications_non_lues ~ ")" if notifications_non_lues else ""), url_for("notifications.liste"), "notifications.liste", "bell")
+                    (t(projets_label), url_for("projets.liste"), "projets.liste", "folder"),
+                    (t("Tâches"), url_for("recherche.taches"), "recherche.taches", "check"),
+                    (t("Recherche"), url_for("recherche.index"), "recherche.index", "search")
+                ] %}
+                {% elif current_user.is_authenticated %}
+                {% set nav_items = nav_items + [
+                    (t("Recherche"), url_for("recherche.index"), "recherche.index", "search")
                 ] %}
                 {% endif %}
                 {% if current_user.is_authenticated and current_user.role == "ADMIN" %}
                 {% set nav_items = nav_items + [
-                    ("Utilisateurs", url_for("main.admin_utilisateurs"), "main.admin_utilisateurs", "users"),
-                    ("Journal d'audit", url_for("main.admin_audit"), "main.admin_audit", "clock"),
-                    ("Paramètres", url_for("main.admin_parametres"), "main.admin_parametres", "settings")
+                    (t("Utilisateurs"), url_for("main.admin_utilisateurs"), "main.admin_utilisateurs", "users"),
+                    (t("Journal d'audit"), url_for("main.admin_audit"), "main.admin_audit", "clock"),
+                    (t("Paramètres"), url_for("main.admin_parametres"), "main.admin_parametres", "settings")
                 ] %}
                 {% endif %}
                 {% for label, href, endpoint, icon_name in nav_items %}
@@ -75,10 +100,26 @@
                 {% endfor %}
             </nav>
 
-            <div class="sidebar-footer">
-                <p class="sidebar-note">Version démo v0.2</p>
+            <div class="sidebar-footer requester-sidebar-footer">
+                {% if current_user.is_authenticated %}
+                <div class="requester-sidebar-user">
+                    <span class="avatar" aria-hidden="true">{{ current_user.initials }}</span>
+                    <span class="requester-sidebar-user-text">
+                        <strong>{{ current_user.nom }}</strong>
+                        <span>{{ t(role_space) }}</span>
+                    </span>
+                </div>
+                <form action="{{ url_for('auth.logout') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="requester-sidebar-logout" type="submit">
+                        {{ icon("logout") }}
+                        <span>{{ t("Déconnexion") }}</span>
+                    </button>
+                </form>
+                {% else %}
                 {% if parametres_app.afficher_organisation and parametres_app.nom_organisation %}
                 <p class="sidebar-note">{{ parametres_app.nom_organisation }}</p>
+                {% endif %}
                 {% endif %}
             </div>
         </aside>
@@ -86,58 +127,94 @@
         <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
         <div class="main">
-            <header class="topbar">
-                <button class="icon-btn" id="sidebar-toggle" type="button" aria-label="Ouvrir la navigation" aria-controls="sidebar" aria-expanded="false">
+            <header class="topbar requester-topbar">
+                <button class="icon-btn requester-menu-btn" id="sidebar-toggle" type="button" aria-label="{{ t('Ouvrir la navigation') }}" aria-controls="sidebar" aria-expanded="false">
                     {{ icon("menu") }}
                 </button>
 
-                {% if not est_demandeur %}
-                <form class="search" role="search" action="{{ url_for('recherche.index') }}" method="get">
-                    <label class="visually-hidden" for="global-search">Recherche globale</label>
+                {% if current_user.is_authenticated %}
+                <form class="search requester-search" role="search" action="{{ url_for('recherche.index') }}" method="get">
+                    <label class="visually-hidden" for="global-search">{{ t("Recherche globale") }}</label>
                     {{ icon("search") }}
-                    <input id="global-search" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ 'Rechercher projets ou tâches...' if current_user.role == 'DEVELOPPEUR' else ('Rechercher demandes, projets, tâches, utilisateurs...' if current_user.role == 'ADMIN' else 'Rechercher demandes, projets, tâches...') }}" autocomplete="off">
+                    <input id="global-search" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ t('Rechercher demandes, projets, tâches, utilisateurs...') if current_user.role == 'ADMIN' else t('Rechercher demandes, projets, tâches...') }}" autocomplete="off">
+                    <kbd class="requester-search-shortcut">Ctrl K</kbd>
                 </form>
                 {% endif %}
 
-                <div class="topbar-actions">
-                    <a class="icon-btn{{ ' has-dot' if notifications_non_lues }}" href="{{ url_for('notifications.liste') }}" aria-label="Notifications" title="Notifications{% if notifications_non_lues %} ({{ notifications_non_lues }} non lue(s)){% endif %}">
-                        {{ icon("bell") }}
+                {% if current_user.is_authenticated and current_user.role in ["DEMANDEUR", "ADMIN"] %}
+                <a class="btn btn-primary requester-create-link" href="{{ url_for('demandes.nouvelle') }}" aria-label="{{ t('Nouvelle demande') }}" title="{{ t('Nouvelle demande') }}">
+                    {{ icon("plus") }} <span>{{ t("Nouvelle demande") }}</span>
+                </a>
+                {% endif %}
+
+                <div class="topbar-actions requester-topbar-actions">
+                    <a class="icon-btn language-toggle" href="{{ url_for('i18n.changer_langue', lang=other_language, next=request.full_path) }}" aria-label="{{ language_switch_label }}" title="{{ language_switch_label }}">
+                        {{ icon("globe") }} {{ other_language|upper }}
                     </a>
+
+                    <button class="icon-btn requester-icon-button theme-toggle" type="button" data-theme-toggle aria-label="{{ t('Changer de thème') }}" aria-pressed="false">
+                        <span class="theme-toggle-sun">{{ icon("sun") }}</span>
+                        <span class="theme-toggle-moon">{{ icon("moon") }}</span>
+                    </button>
+
                     {% if current_user.is_authenticated %}
-                    <div class="user">
-                        <span class="avatar" aria-hidden="true">{{ current_user.initials }}</span>
-                        <span class="user-infos">
-                            <span class="user-name">{{ current_user.nom }}</span>
-                            <span class="user-role">{{ current_user.role_label }}</span>
-                        </span>
-                    </div>
-                    <form action="{{ url_for('auth.logout') }}" method="post">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button class="icon-btn" type="submit" title="Déconnexion" aria-label="Déconnexion">
-                            {{ icon("logout") }}
-                        </button>
-                    </form>
+                    <a class="icon-btn requester-icon-button" href="{{ url_for('notifications.liste') }}" aria-label="{{ t('Notifications') }}" title="{{ t('Notifications') }}{% if notifications_non_lues %} ({{ notifications_non_lues }} {{ t('non lue(s)') }}){% endif %}">
+                        {{ icon("bell") }}
+                        {% if notifications_non_lues %}<span class="requester-bell-count">{{ notifications_non_lues }}</span>{% endif %}
+                    </a>
+
+                    <details class="requester-user-menu">
+                        <summary class="requester-user-summary">
+                            <span class="avatar" aria-hidden="true">{{ current_user.initials }}</span>
+                            <span class="requester-user-text">
+                                <strong>{{ current_user.nom }}</strong>
+                                <span>{{ t(role_space) }}</span>
+                            </span>
+                            {{ icon("chevron-down") }}
+                        </summary>
+                        <div class="requester-user-dropdown">
+                            <div class="requester-user-dropdown-head">
+                                <strong>{{ current_user.nom }}</strong>
+                                <span>{{ current_user.email }}</span>
+                            </div>
+                            <a href="{{ url_for('main.profil') }}">
+                                {{ icon("user") }}
+                                <span>{{ t("Mon profil") }}</span>
+                            </a>
+                            <form action="{{ url_for('auth.logout') }}" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit">
+                                    {{ icon("logout") }}
+                                    <span>{{ t("Déconnexion") }}</span>
+                                </button>
+                            </form>
+                        </div>
+                    </details>
                     {% endif %}
                 </div>
             </header>
 
-            <main class="content" id="contenu" tabindex="-1">
+            <main class="content requester-content" id="contenu" tabindex="-1">
                 {{ flash_messages() }}
                 {% block content %}{% endblock %}
             </main>
 
-            <footer class="footer">
+            <footer class="footer requester-footer">
                 <p>
-                    {{ parametres_app.nom_application }} &copy; <span id="year"></span> — Interface de démonstration
+                    {{ parametres_app.nom_application }} &copy; <span id="year"></span>
                     {% if parametres_app.afficher_organisation and parametres_app.nom_organisation %}
-                    · {{ parametres_app.nom_organisation }}
+                    — {{ parametres_app.nom_organisation }}
                     {% endif %}
+                    — {{ t("Développé par") }} BOUBOUCHE Youssef
                 </p>
             </footer>
         </div>
     </div>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/requester.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/three.min.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/auth3dwebgl.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

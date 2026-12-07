@@ -33,7 +33,7 @@ from app.services.recherche import (
 
 projets = Blueprint("projets", __name__, url_prefix="/projets")
 
-MODULE_ROLES = (Role.DEMANDEUR, Role.RESPONSABLE_IT, Role.DEVELOPPEUR, Role.ADMIN)
+MODULE_ROLES = (Role.DEMANDEUR, Role.DEVELOPPEUR, Role.ADMIN)
 
 DESCRIPTION_COURTE_MAX = 500
 
@@ -86,8 +86,13 @@ def liste():
         periode=filtres["periode"],
     )
 
+    modele = (
+        "projets/liste_demandeur.html"
+        if current_user.role == Role.DEMANDEUR
+        else "projets/liste.html"
+    )
     return render_template(
-        "projets/liste.html",
+        modele,
         projets=pagination.items,
         pagination=pagination,
         params_pagination=params,
@@ -107,7 +112,7 @@ def liste():
 
 @projets.route("/nouveau/<int:demande_id>", methods=["GET", "POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.ADMIN)
 def nouveau(demande_id):
     demande = get_demande_or_404(demande_id)
     if not can_view(demande, current_user):
@@ -162,7 +167,7 @@ def nouveau(demande_id):
 @role_required(*MODULE_ROLES)
 def detail(projet_id):
     projet = get_projet_visible_or_403(projet_id)
-    peut_gerer = current_user.role == Role.RESPONSABLE_IT
+    peut_gerer = current_user.role == Role.ADMIN
 
     developpeurs_disponibles = []
     if peut_gerer:
@@ -176,17 +181,27 @@ def detail(projet_id):
             .all()
         )
 
-    peut_deposer_livrable = (
+    est_membre_equipe = (
         current_user.role == Role.DEVELOPPEUR
         and any(membre.id == current_user.id for membre in projet.equipe)
+    )
+    peut_deposer_livrable = est_membre_equipe and projet.statut != ProjetStatus.CLOTURE
+    peut_creer_tache = (
+        (peut_gerer or est_membre_equipe)
         and projet.statut != ProjetStatus.CLOTURE
     )
 
+    modele = (
+        "projets/detail_demandeur.html"
+        if current_user.role == Role.DEMANDEUR
+        else "projets/detail.html"
+    )
     return render_template(
-        "projets/detail.html",
+        modele,
         projet=projet,
         peut_gerer=peut_gerer,
         peut_deposer_livrable=peut_deposer_livrable,
+        peut_creer_tache=peut_creer_tache,
         developpeurs_disponibles=developpeurs_disponibles,
         statut_labels=ProjetStatus.LABELS,
         statut_variants={**ProjetStatus.BADGE_VARIANTS, **TacheStatut.BADGE_VARIANTS},
@@ -202,7 +217,7 @@ def detail(projet_id):
 
 @projets.route("/<int:projet_id>/modifier", methods=["GET", "POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.ADMIN)
 def modifier(projet_id):
     projet = get_projet_visible_or_403(projet_id)
     form = ProjetForm(obj=projet)
@@ -222,7 +237,7 @@ def modifier(projet_id):
 
 @projets.route("/<int:projet_id>/statut", methods=["POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.ADMIN)
 def changer_statut(projet_id):
     projet = get_projet_visible_or_403(projet_id)
     cible = request.form.get("statut", "")
@@ -273,7 +288,7 @@ def changer_statut(projet_id):
 
 @projets.route("/<int:projet_id>/equipe", methods=["POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.ADMIN)
 def affecter_developpeur(projet_id):
     projet = get_projet_visible_or_403(projet_id)
     developpeur_id = request.form.get("developpeur_id", "")
@@ -307,7 +322,7 @@ def affecter_developpeur(projet_id):
 
 @projets.route("/<int:projet_id>/equipe/<int:user_id>/retirer", methods=["POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.ADMIN)
 def retirer_developpeur(projet_id, user_id):
     projet = get_projet_visible_or_403(projet_id)
     developpeur = db.session.get(User, user_id)

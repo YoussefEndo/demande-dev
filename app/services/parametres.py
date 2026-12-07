@@ -1,4 +1,4 @@
-from flask import current_app
+from flask import current_app, g, has_request_context
 
 from app.models import ParametreApplication
 
@@ -8,7 +8,12 @@ TAILLE_PAGE_MAX = 100
 
 
 def obtenir_parametres():
-    return ParametreApplication.obtenir()
+    if has_request_context() and hasattr(g, "_parametres_app"):
+        return g._parametres_app
+    parametres = ParametreApplication.obtenir()
+    if has_request_context():
+        g._parametres_app = parametres
+    return parametres
 
 
 def elements_par_page(parametres=None):

@@ -53,7 +53,7 @@ def dater_projet(app, projet_id, jours):
 def creer_projets(app, create_user, create_demande, nombre, prefixe="Projet"):
     demandeur_id = create_user(email="projets@test.fr")
     responsable_id = create_user(
-        email="responsable-projets@test.fr", role=Role.RESPONSABLE_IT
+        email="responsable-projets@test.fr", role=Role.ADMIN
     )
     ids = []
     for index in range(1, nombre + 1):
@@ -73,20 +73,18 @@ def creer_projets(app, create_user, create_demande, nombre, prefixe="Projet"):
 
 
 class TestRechercheGlobale:
-    def test_navigation_demandeur_simplifiee(self, client, create_user, login):
+    def test_navigation_demandeur_inclut_recherche_globale(self, client, create_user, login):
         create_user(email="demandeur@test.fr")
         login("demandeur@test.fr")
         html = client.get("/").get_data(as_text=True)
-        assert 'action="/recherche"' not in html
+        assert 'action="/recherche"' in html
         assert 'href="/taches"' not in html
-        assert 'href="/recherche"' not in html
+        assert 'href="/recherche"' in html
         assert 'href="/projets"' in html
-        assert 'href="/assistant"' in html
         assert "Mes projets" in html
-        assert "Aide" in html
 
     def test_navigation_it_inchangee(self, client, create_user, login):
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         html = client.get("/").get_data(as_text=True)
         assert 'action="/recherche"' in html
@@ -117,7 +115,7 @@ class TestRechercheGlobale:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         demande_id = create_demande(
             demandeur_id=demandeur_id, statut=Status.APPROUVEE
@@ -145,7 +143,7 @@ class TestRechercheGlobale:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         dev_id = create_user(
             nom="Nina Dev", email="nina@test.fr", role=Role.DEVELOPPEUR
@@ -193,7 +191,7 @@ class TestRechercheGlobale:
         html = client.get("/recherche?q=zoe.martin%40test.fr").get_data(as_text=True)
         assert "Zoé Martin" in html
 
-    def test_non_admin_ne_peut_pas_rechercher_utilisateurs(
+    def test_seuls_les_admins_peuvent_rechercher_utilisateurs(
         self, client, create_user, login
     ):
         create_user(
@@ -203,7 +201,7 @@ class TestRechercheGlobale:
             role=Role.DEVELOPPEUR,
         )
         create_user(email="demandeur@test.fr", role=Role.DEMANDEUR)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
 
         login("demandeur@test.fr")
         html = client.get("/recherche?q=zoe").get_data(as_text=True)
@@ -213,15 +211,15 @@ class TestRechercheGlobale:
         deconnecter(client)
         login("responsable@test.fr")
         html = client.get("/recherche?q=zoe").get_data(as_text=True)
-        assert "Zoé Martin" not in html
-        assert "Aucun résultat" in html
+        assert "Zoé Martin" in html
+        assert "Utilisateurs (1)" in html
 
     def test_developpeur_ne_voit_que_ses_projets_et_taches(
         self, client, app, create_user, create_demande, login
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         dev1 = create_user(email="dev1@test.fr", role=Role.DEVELOPPEUR)
         dev2 = create_user(email="dev2@test.fr", role=Role.DEVELOPPEUR)
@@ -259,7 +257,7 @@ class TestRechercheGlobale:
         d1 = create_user(email="d1@test.fr")
         d2 = create_user(email="d2@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         demande1 = create_demande(
             demandeur_id=d1, titre="Demande Partage un", statut=Status.APPROUVEE
@@ -295,7 +293,7 @@ class TestRechercheGlobale:
             titre="Brouillon ultra confidentiel",
             statut=Status.BROUILLON,
         )
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         create_user(email="admin@test.fr", role=Role.ADMIN)
 
         for identifiant in ("responsable@test.fr", "admin@test.fr"):
@@ -356,7 +354,7 @@ class TestFiltresAvances:
     ):
         d1 = create_user(email="d1@test.fr", nom="Client Un")
         d2 = create_user(email="d2@test.fr", nom="Client Deux")
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
 
         cible = create_demande(
             demandeur_id=d1,
@@ -426,7 +424,7 @@ class TestFiltresAvances:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         dev1 = create_user(email="dev1@test.fr", role=Role.DEVELOPPEUR)
         dev2 = create_user(email="dev2@test.fr", role=Role.DEVELOPPEUR)
@@ -473,7 +471,7 @@ class TestFiltresAvances:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         dev1 = create_user(email="dev1@test.fr", role=Role.DEVELOPPEUR)
         dev2 = create_user(email="dev2@test.fr", role=Role.DEVELOPPEUR)
@@ -548,7 +546,7 @@ class TestFiltresAvances:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         demandes = [
             create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
@@ -574,7 +572,7 @@ class TestFiltresAvances:
         assert "Tâche sans rapport" not in html
 
     def test_liens_reinitialisation(self, client, create_user, login):
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         for url, cible in (
             ("/demandes?statut=SOUMISE", "/demandes"),
@@ -635,7 +633,7 @@ class TestPagination:
     ):
         demandeur_id = create_user(email="demandeur@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         dev_id = create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
         demande_id = create_demande(
@@ -726,7 +724,7 @@ class TestPermissionsListes:
         demandeur_id = create_user(email="demandeur@test.fr")
         autre_demandeur = create_user(email="autre@test.fr")
         responsable_id = create_user(
-            email="responsable@test.fr", role=Role.RESPONSABLE_IT
+            email="responsable@test.fr", role=Role.ADMIN
         )
         dev_id = create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
         create_user(email="admin@test.fr", role=Role.ADMIN)

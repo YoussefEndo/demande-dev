@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon, pagination_nav %}
+
+{% block title %}{{ t("Mes demandes") }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set a_des_filtres = filtre_q or filtre_statut or filtre_groupe %}
+{% set params_onglets = {} %}
+{% if filtre_q %}{% set _ = params_onglets.update({'q': filtre_q}) %}{% endif %}
+
+<div class="rq-page">
+    <header class="rq-page-head">
+        <div>
+            <p class="rq-eyebrow">{{ t("Suivi") }}</p>
+            <h1 class="rq-title">{{ t("Mes demandes") }}</h1>
+            <p class="rq-subtitle">{{ count_label_compat(pagination.total, "demande(s) au total", "request in total", "requests in total") }}. {{ t("Filtrez par statut pour retrouver rapidement une demande.") }}</p>
+        </div>
+        <div class="rq-actions">
+            <a class="btn btn-primary" href="{{ url_for('demandes.nouvelle') }}">{{ icon("plus") }} {{ t("Nouvelle demande") }}</a>
+        </div>
+    </header>
+
+    <section class="rq-filter-panel" aria-label="{{ t("Filtrer mes demandes") }}">
+        <div class="rq-filter-top">
+            <nav class="rq-tabs" aria-label="{{ t("Groupes de demandes") }}">
+                <a class="rq-tab{{ ' active' if not filtre_groupe }}" href="{{ url_for('demandes.liste', **params_onglets) }}"{% if not filtre_groupe %} aria-current="page"{% endif %}>{{ t("Toutes") }}</a>
+                <a class="rq-tab{{ ' active' if filtre_groupe == 'brouillons' }}" href="{{ url_for('demandes.liste', groupe='brouillons', **params_onglets) }}"{% if filtre_groupe == 'brouillons' %} aria-current="page"{% endif %}>{{ t("Brouillons") }}</a>
+                <a class="rq-tab{{ ' active' if filtre_groupe == 'en_cours' }}" href="{{ url_for('demandes.liste', groupe='en_cours', **params_onglets) }}"{% if filtre_groupe == 'en_cours' %} aria-current="page"{% endif %}>{{ t("En cours") }}</a>
+                <a class="rq-tab{{ ' active' if filtre_groupe == 'action' }}" href="{{ url_for('demandes.liste', groupe='action', **params_onglets) }}"{% if filtre_groupe == 'action' %} aria-current="page"{% endif %}>{{ t("Action requise") }}</a>
+                <a class="rq-tab{{ ' active' if filtre_groupe == 'terminees' }}" href="{{ url_for('demandes.liste', groupe='terminees', **params_onglets) }}"{% if filtre_groupe == 'terminees' %} aria-current="page"{% endif %}>{{ t("Terminées") }}</a>
+            </nav>
+            {% if a_des_filtres %}
+            <a class="rq-link" href="{{ url_for('demandes.liste') }}">{{ icon("close") }} {{ t("Réinitialiser") }}</a>
+            {% endif %}
+        </div>
+
+        <form method="get" class="rq-filter-form">
+            {% if filtre_groupe %}<input type="hidden" name="groupe" value="{{ filtre_groupe }}">{% endif %}
+            <label class="rq-search-field rq-search">
+                <span class="visually-hidden">{{ t("Rechercher dans mes demandes") }}</span>
+                {{ icon("search") }}
+                <input type="search" name="q" value="{{ filtre_q }}" placeholder="{{ t("Rechercher dans mes demandes") }}" autocomplete="off">
+            </label>
+            <label class="visually-hidden" for="filtre-statut">{{ t("Statut") }}</label>
+            <select class="form-input" id="filtre-statut" name="statut">
+                <option value="">{{ t("Tous les statuts") }}</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}"{{ " selected" if filtre_statut == value }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-primary" type="submit">{{ icon("search") }} {{ t("Filtrer") }}</button>
+        </form>
+    </section>
+
+    {% if demandes %}
+    <section aria-label="{{ t("Liste de mes demandes") }}">
+        <ul class="rq-request-cards">
+            {% for d in demandes %}
+            <li class="rq-request-card">
+                <span class="rq-request-icon">{{ icon("file") }}</span>
+                <div class="rq-request-card-main">
+                    <a class="rq-request-card-title" href="{{ url_for('demandes.detail', demande_id=d.id) }}">{{ d.titre }}</a>
+                    <p class="rq-request-card-meta">
+                        <span class="mono">{{ d.reference }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{{ d.type_label }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{{ d.priority_label }}</span>
+                    </p>
+                </div>
+                <div class="rq-request-card-side">
+                    {{ badge(d.demandeur_status_label, status_variants.get(d.statut, "neutral")) }}
+                    <span class="rq-request-date">{{ d.updated_at.strftime("%d/%m/%Y") }}</span>
+                    <a class="rq-request-arrow" href="{{ url_for('demandes.detail', demande_id=d.id) }}" aria-label="{{ t("Ouvrir la demande {reference}", reference=d.reference) }}">{{ icon("chevron-right") }}</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="rq-pagination">
+            {{ pagination_nav(pagination, "demandes.liste", params_pagination) }}
+        </div>
+    </section>
+    {% else %}
+    <section class="rq-empty">
+        <span class="rq-empty-icon">{{ icon("search" if a_des_filtres else "inbox") }}</span>
+        {% if a_des_filtres %}
+        <h2>{{ t("Aucune demande ne correspond à votre recherche.") }}</h2>
+        <p>{{ t("Essayez de modifier vos filtres ou de rechercher un autre mot-clé.") }}</p>
+        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ t("Réinitialiser les filtres") }}</a>
+        {% else %}
+        <h2>{{ t("Vous n'avez pas encore de demande.") }}</h2>
+        <p>{{ t("Créez votre première demande pour la soumettre à l'équipe IT et suivre son avancement.") }}</p>
+        <a class="btn btn-primary" href="{{ url_for('demandes.nouvelle') }}">{{ icon("plus") }} {{ t("Créer votre première demande") }}</a>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

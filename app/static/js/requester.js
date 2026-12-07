@@ -1,4 +1,15 @@
 document.addEventListener("DOMContentLoaded", () => {
+    const globalSearch = document.querySelector("#global-search");
+    document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && globalSearch) {
+            event.preventDefault();
+            globalSearch.focus();
+        }
+        if (event.key === "Escape" && document.activeElement === globalSearch) {
+            globalSearch.blur();
+        }
+    });
+
     const menus = document.querySelectorAll(".requester-user-menu");
     menus.forEach((menu) => {
         document.addEventListener("click", (event) => {

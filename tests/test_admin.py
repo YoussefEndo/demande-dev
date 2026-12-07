@@ -49,10 +49,15 @@ def _connecter_admin(create_user, login, email="admin@test.fr"):
 
 
 @pytest.mark.parametrize("url", [NOUVEAU_URL, PARAMETRES_URL, AUDIT_URL])
-def test_routes_admin_refusees_aux_autres_roles(client, create_user, login, url):
-    create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
-    assert login("responsable@test.fr").status_code == 302
+@pytest.mark.parametrize("role", [Role.DEMANDEUR, Role.DEVELOPPEUR])
+def test_routes_admin_refusees_aux_autres_roles(client, create_user, login, url, role):
+    create_user(email="user@test.fr", role=role)
+    assert login("user@test.fr").status_code == 302
     assert client.get(url).status_code == 403
+
+
+def test_role_choices_ne_contiennent_que_les_trois_roles_actifs():
+    assert Role.CHOICES == (Role.DEMANDEUR, Role.DEVELOPPEUR, Role.ADMIN)
 
 
 def test_creation_utilisateur_avec_mot_de_passe_hache_et_audit(

@@ -152,7 +152,7 @@ def detail(livrable_id):
     projet = livrable.projet
 
     peut_valider = (
-        current_user.role == Role.RESPONSABLE_IT
+        current_user.role == Role.ADMIN
         and version is not None
         and version.statut == LivrableStatut.EN_ATTENTE
         and projet.statut != ProjetStatus.CLOTURE
@@ -234,7 +234,7 @@ def nouvelle_version(livrable_id):
 
 @livrables.route("/<int:livrable_id>/validation", methods=["POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.ADMIN)
 def valider(livrable_id):
     livrable = get_livrable_or_404(livrable_id)
     projet = livrable.projet
@@ -335,7 +335,7 @@ def valider_demandeur(livrable_id):
         flash("Cette livraison ne peut plus être validée.", "error")
         return redirect(lien_livrable(livrable))
     if version.statut != LivrableStatut.ACCEPTE:
-        flash("La validation technique du Responsable IT est requise avant la vôtre.", "error")
+        flash("La validation technique de l'administrateur est requise avant la vôtre.", "error")
         return redirect(lien_livrable(livrable))
     if version.demandeur_a_valide:
         flash("Vous avez déjà validé cette livraison.", "info")

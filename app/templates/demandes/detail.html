@@ -14,8 +14,8 @@
     {% for entree in entrees %}
     <li class="timeline-item">
         <div class="timeline-head">
-            <strong>{{ entree.action_label }}</strong>
-            <span class="timeline-meta">{{ entree.user.nom }} — {{ entree.created_at.strftime("%d/%m/%Y à %H:%M") }}</span>
+            <strong>{{ t(entree.action_label) }}</strong>
+            <span class="timeline-meta">{{ entree.user.nom }} — {{ format_datetime(entree.created_at) }}</span>
         </div>
         {% if entree.ancien_statut and entree.nouveau_statut and entree.ancien_statut != entree.nouveau_statut %}
         <p class="timeline-transition">
@@ -42,36 +42,25 @@
         </div>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ "Retour à mes demandes" if est_demandeur else "Retour aux demandes" }}</a>
+        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ t("Retour à mes demandes") if est_demandeur else t("Retour aux demandes") }}</a>
         {% if demande.projet %}
-        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=demande.projet.id) }}">Voir le projet</a>
+        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=demande.projet.id) }}">{{ t("Voir le projet") }}</a>
         {% elif statut == "APPROUVEE" and peut_analyser %}
-        <a class="btn btn-primary" href="{{ url_for('projets.nouveau', demande_id=demande.id) }}">Créer le projet</a>
-        {% endif %}
-        {% if demande.cahier %}
-        <a class="btn btn-secondary" href="{{ url_for('cahier.detail', cahier_id=demande.cahier.id) }}">Cahier des charges</a>
+        <a class="btn btn-primary" href="{{ url_for('projets.nouveau', demande_id=demande.id) }}">{{ t("Créer le projet") }}</a>
         {% endif %}
         {% if est_demandeur %}
         {% if demande.is_editable_by(current_user) and statut == "BROUILLON" %}
-        <form action="{{ url_for('assistant.depuis_demande', demande_id=demande.id) }}" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-secondary" type="submit">Clarifier avec l'assistant</button>
-        </form>
-        <a class="btn btn-primary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">Modifier</a>
+        <a class="btn btn-primary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">{{ t("Modifier") }}</a>
         <form action="{{ url_for('demandes.soumettre', demande_id=demande.id) }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-secondary" type="submit">Soumettre la demande</button>
+            <button class="btn btn-secondary" type="submit">{{ t("Soumettre la demande") }}</button>
         </form>
         {% endif %}
         {% elif demande.is_editable_by(current_user) %}
-        <form action="{{ url_for('assistant.depuis_demande', demande_id=demande.id) }}" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-secondary" type="submit">Clarifier avec l'assistant</button>
-        </form>
-        <a class="btn btn-secondary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">Modifier</a>
+        <a class="btn btn-secondary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">{{ t("Modifier") }}</a>
         <form action="{{ url_for('demandes.soumettre', demande_id=demande.id) }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-primary" type="submit">{{ "Renvoyer la demande" if statut == "A_CLARIFIER" else "Soumettre la demande" }}</button>
+            <button class="btn btn-primary" type="submit">{{ t("Renvoyer la demande") if statut == "A_CLARIFIER" else t("Soumettre la demande") }}</button>
         </form>
         {% endif %}
     </div>
@@ -79,28 +68,24 @@
 
 {% if statut == "A_CLARIFIER" and est_demandeur_proprietaire %}
 <section class="alert alert-info decision-banner">
-    <p><strong>Des précisions sont demandées sur votre demande.</strong></p>
-    <p>Consultez les échanges dans l'historique ci-dessous, mettez à jour la demande puis renvoyez-la.</p>
+    <p><strong>{{ t("Des précisions sont demandées sur votre demande.") }}</strong></p>
+    <p>{{ t("Consultez les échanges dans l'historique ci-dessous, mettez à jour la demande puis renvoyez-la.") }}</p>
     <div class="decision-actions">
-        <a class="btn btn-primary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">Compléter ma demande</a>
-        <form action="{{ url_for('assistant.depuis_demande', demande_id=demande.id) }}" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-secondary" type="submit">Clarifier avec l'assistant</button>
-        </form>
+        <a class="btn btn-primary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">{{ t("Compléter ma demande") }}</a>
     </div>
 </section>
 {% endif %}
 
 {% if decision and statut == "APPROUVEE" %}
 <section class="alert alert-success decision-banner">
-    <p><strong>{{ "Demande acceptée" if est_demandeur else "Demande approuvée" }}</strong> le {{ decision.created_at.strftime("%d/%m/%Y à %H:%M") }} par {{ decision.user.nom }}.</p>
+    <p><strong>{{ t("Demande acceptée") if est_demandeur else t("Demande approuvée") }}</strong> {{ t("le {date} par {name}.", date=format_datetime(decision.created_at), name=decision.user.nom) }}</p>
 </section>
 {% endif %}
 
 {% if decision and statut == "REFUSEE" %}
 <section class="alert alert-error decision-banner">
-    <p><strong>Demande refusée</strong> le {{ decision.created_at.strftime("%d/%m/%Y à %H:%M") }} par {{ decision.user.nom }}.</p>
-    <p>Motif : {{ decision.commentaire }}</p>
+    <p><strong>{{ t("Demande refusée") }}</strong> {{ t("le {date} par {name}.", date=format_datetime(decision.created_at), name=decision.user.nom) }}</p>
+    <p>{{ t("Motif : {reason}", reason=decision.commentaire) }}</p>
 </section>
 {% endif %}
 
@@ -113,11 +98,11 @@
 {% if demande.projet %}
 {% set etapes = etapes + [("Projet", true, false)] %}
 {% endif %}
-<ol class="demande-steps" aria-label="Progression de la demande">
+<ol class="demande-steps" aria-label="{{ t('Progression de la demande') }}">
     {% for label, done, active in etapes %}
     <li class="demande-step{{ ' done' if done }}{{ ' active' if active }}"{% if active %} aria-current="step"{% endif %}>
         <span class="demande-step-dot" aria-hidden="true"></span>
-        <span>{{ label }}</span>
+        <span>{{ t(label) }}</span>
     </li>
     {% endfor %}
 </ol>
@@ -128,7 +113,7 @@
     {% if demande.description %}
     <p class="description">{{ demande.description }}</p>
     {% else %}
-    <p class="text-muted">Aucune description fournie.</p>
+    <p class="text-muted">{{ t("Aucune description fournie.") }}</p>
     {% endif %}
     {% endcall %}
 
@@ -136,120 +121,87 @@
     <dl class="meta-list">
         {% if not est_demandeur %}
         <div>
-            <dt>Demandeur</dt>
+            <dt>{{ t("Demandeur") }}</dt>
             <dd>{{ demande.demandeur.nom }}</dd>
         </div>
         {% endif %}
         <div>
-            <dt>Type</dt>
+            <dt>{{ t("Type") }}</dt>
             <dd>{{ demande.type_label }}</dd>
         </div>
         <div>
-            <dt>Créée le</dt>
-            <dd>{{ demande.created_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+            <dt>{{ t("Créée le") }}</dt>
+            <dd>{{ format_datetime(demande.created_at) }}</dd>
         </div>
         <div>
-            <dt>Soumise le</dt>
-            <dd>{{ demande.submitted_at.strftime("%d/%m/%Y à %H:%M") if demande.submitted_at else "—" }}</dd>
+            <dt>{{ t("Soumise le") }}</dt>
+            <dd>{{ format_datetime(demande.submitted_at) if demande.submitted_at else "—" }}</dd>
         </div>
         <div>
-            <dt>Dernière modification</dt>
-            <dd>{{ demande.updated_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+            <dt>{{ t("Dernière modification") }}</dt>
+            <dd>{{ format_datetime(demande.updated_at) }}</dd>
         </div>
     </dl>
     {% endcall %}
 </div>
 
-{% if resume_confirme %}
-{% call card("Résumé du besoin confirmé", "Confirmé le " ~ resume_confirme.confirmed_at.strftime("%d/%m/%Y à %H:%M")) %}
-<div class="resume-corps" id="resume-besoin">
-    {{ resume_confirme.contenu|resume_html }}
-</div>
-{% endcall %}
-{% endif %}
-
 {% if peut_commenter %}
 <section class="card analyse-card">
     <header class="card-header">
-        <h2 class="card-title">Analyse IT</h2>
-        <p class="card-subtitle">Conditions requises pour approuver et actions d'analyse.</p>
+        <h2 class="card-title">{{ t("Analyse IT") }}</h2>
+        <p class="card-subtitle">{{ t("Conditions requises pour approuver et actions d'analyse.") }}</p>
     </header>
     <div class="card-body">
-        <ul class="analyse-conditions">
-            <li>
-                {% if resume_confirme %}
-                <span class="condition-ok">Résumé du besoin confirmé par le demandeur</span>
-                <a class="link-more" href="#resume-besoin">Consulter</a>
-                {% else %}
-                <span class="condition-ko">Résumé du besoin confirmé : manquant</span>
-                {% endif %}
-            </li>
-            <li>
-                {% if demande.cahier and demande.cahier.is_confirmed %}
-                <span class="condition-ok">Cahier des charges confirmé ({{ demande.cahier.version_label }})</span>
-                <a class="link-more" href="{{ url_for('cahier.detail', cahier_id=demande.cahier.id) }}">Consulter</a>
-                {% elif demande.cahier %}
-                <span class="condition-ko">Cahier des charges : brouillon non confirmé</span>
-                <a class="link-more" href="{{ url_for('cahier.detail', cahier_id=demande.cahier.id) }}">Consulter</a>
-                {% else %}
-                <span class="condition-ko">Cahier des charges : manquant</span>
-                {% endif %}
-            </li>
-        </ul>
-
         {% if peut_analyser and en_analyse %}
         <div class="analyse-actions">
             {% if statut == "SOUMISE" %}
             <form action="{{ url_for('responsable.prendre_en_analyse', demande_id=demande.id) }}" method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-primary" type="submit">Prendre en analyse</button>
+                <button class="btn btn-primary" type="submit">{{ t("Prendre en analyse") }}</button>
             </form>
             {% endif %}
 
             {% if statut == "EN_ANALYSE" %}
             <form action="{{ url_for('responsable.approuver', demande_id=demande.id) }}" method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-primary" type="submit"{% if manques_approbation %} disabled{% endif %}>Approuver la demande</button>
+                <button class="btn btn-primary" type="submit">{{ t("Approuver la demande") }}</button>
             </form>
             <details class="analyse-form">
-                <summary>Demander une clarification</summary>
+                <summary>{{ t("Demander une clarification") }}</summary>
                 <form action="{{ url_for('responsable.demander_clarification', demande_id=demande.id) }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <label class="form-label" for="clarification-message">Éléments manquants à préciser par le demandeur</label>
+                    <label class="form-label" for="clarification-message">{{ t("Éléments manquants à préciser par le demandeur") }}</label>
                     <textarea class="form-input form-textarea" id="clarification-message" name="message" rows="4" required></textarea>
-                    <button class="btn btn-secondary" type="submit">Envoyer au demandeur</button>
+                    <button class="btn btn-secondary" type="submit">{{ t("Envoyer au demandeur") }}</button>
                 </form>
             </details>
             <details class="analyse-form">
-                <summary>Refuser la demande</summary>
+                <summary>{{ t("Refuser la demande") }}</summary>
                 <form action="{{ url_for('responsable.refuser', demande_id=demande.id) }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <label class="form-label" for="refus-justification">Justification du refus (obligatoire)</label>
+                    <label class="form-label" for="refus-justification">{{ t("Justification du refus (obligatoire)") }}</label>
                     <textarea class="form-input form-textarea" id="refus-justification" name="justification" rows="4" required></textarea>
-                    <button class="btn btn-danger" type="submit">Refuser la demande</button>
+                    <button class="btn btn-danger" type="submit">{{ t("Refuser la demande") }}</button>
                 </form>
             </details>
             {% endif %}
 
             {% if statut == "A_CLARIFIER" %}
-            <p class="text-muted">En attente de la réponse du demandeur suite à la clarification demandée.</p>
+            <p class="text-muted">{{ t("En attente de la réponse du demandeur suite à la clarification demandée.") }}</p>
             {% endif %}
         </div>
 
-        {% if manques_approbation and statut == "EN_ANALYSE" %}
-        <p class="analyse-manques">Avant d'approuver, il manque : {{ manques_approbation|join(" ; ") }}. Vous pouvez demander une clarification au demandeur.</p>
-        {% endif %}
         {% elif peut_analyser %}
-        <p class="text-muted">La demande n'est pas en cours d'analyse. Statut actuel : {{ demande.status_label }}.</p>
+        <p class="text-muted">{{ t("La demande n'est pas en cours d'analyse. Statut actuel : {status}.", status=demande.status_label) }}</p>
         {% endif %}
 
         <details class="analyse-form analyse-commentaire">
-            <summary>Ajouter un commentaire interne (équipe IT)</summary>
+            <summary>{{ t("Ajouter un commentaire interne (équipe IT)") }}</summary>
             <form action="{{ url_for('responsable.commentaire_interne', demande_id=demande.id) }}" method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label class="form-label" for="commentaire-interne">Commentaire visible uniquement par l'équipe IT</label>
+                <label class="form-label" for="commentaire-interne">{{ t("Commentaire visible uniquement par l'équipe IT") }}</label>
                 <textarea class="form-input form-textarea" id="commentaire-interne" name="commentaire" rows="3" required></textarea>
-                <button class="btn btn-secondary" type="submit">Enregistrer le commentaire</button>
+                <button class="btn btn-secondary" type="submit">{{ t("Enregistrer le commentaire") }}</button>
             </form>
         </details>
     </div>
@@ -260,7 +212,7 @@
 {% call card("Historique", "Traçabilité des actions réalisées sur cette demande.") %}
 {% if est_demandeur %}
 <details class="historique-details"{% if statut == "A_CLARIFIER" %} open{% endif %}>
-    <summary>Voir l'historique ({{ entrees_audit|length }} action{{ 's' if entrees_audit|length > 1 else '' }})</summary>
+    <summary>{{ t("Voir l'historique : {count} action(s)", count=entrees_audit|length) }}</summary>
     {{ historique(entrees_audit) }}
 </details>
 {% else %}

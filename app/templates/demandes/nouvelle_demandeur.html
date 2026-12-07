@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon %}
+
+{% block title %}{{ t("Nouvelle demande") }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set descriptions_type = {
+    "EVOLUTION": t("Faire évoluer une fonctionnalité existante."),
+    "CORRECTIF": t("Corriger un dysfonctionnement ou une anomalie."),
+    "NOUVEAU_PROJET": t("Créer un nouvel outil, service ou espace."),
+    "MAINTENANCE": t("Maintenir, sécuriser ou fiabiliser l'existant.")
+} %}
+{% set descriptions_priorite = {
+    "BASSE": t("Peut attendre, sans impact immédiat."),
+    "MOYENNE": t("À traiter dans le flux normal."),
+    "HAUTE": t("Impact important sur votre activité."),
+    "CRITIQUE": t("Blocage ou urgence opérationnelle.")
+} %}
+
+<div class="rq-page">
+    <header class="rq-page-head">
+        <div>
+            <p class="rq-eyebrow">{{ t("Nouvelle demande") }}</p>
+            <h1 class="rq-title">{{ t("Décrivez votre besoin") }}</h1>
+            <p class="rq-subtitle">{{ t("Trois étapes suffisent pour transmettre une demande claire à l'équipe IT. Vous pouvez enregistrer un brouillon à tout moment.") }}</p>
+        </div>
+        <div class="rq-actions">
+            <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ icon("arrow-right") }} {{ t("Retour à mes demandes") }}</a>
+        </div>
+    </header>
+
+    <div class="rq-wizard-shell">
+        <aside class="rq-wizard-aside">
+            <div class="rq-tip">
+                <span class="rq-tip-icon">{{ icon("alert-circle") }}</span>
+                <p>{{ t("Des valeurs par défaut sont proposées. L'équipe IT pourra les ajuster lors de l'analyse.") }}</p>
+            </div>
+        </aside>
+
+        <section class="rq-wizard-card">
+            <form method="post" novalidate data-wizard
+                  data-msg-title="{{ t("Le titre doit contenir au moins 5 caractères.") }}"
+                  data-msg-type="{{ t("Sélectionnez un type de demande.") }}"
+                  data-msg-priority="{{ t("Sélectionnez une priorité.") }}"
+                  data-msg-empty-title="{{ t("À compléter") }}"
+                  data-msg-select="{{ t("À sélectionner") }}"
+                  data-msg-no-description="{{ t("Aucune description pour le moment.") }}"
+                  data-msg-description-required="{{ t("Ajoutez une description avant de soumettre la demande.") }}">
+                {{ form.hidden_tag() }}
+
+                <ol class="rq-stepper" aria-label="{{ t("Étapes de la demande") }}">
+                    <li class="rq-step-indicator active" data-wizard-indicator="0">
+                        <span class="rq-step-dot">1</span>
+                        <span><strong>{{ t("Décrire") }}</strong><small>{{ t("Le besoin") }}</small></span>
+                    </li>
+                    <li class="rq-step-indicator" data-wizard-indicator="1">
+                        <span class="rq-step-dot">2</span>
+                        <span><strong>{{ t("Qualifier") }}</strong><small>{{ t("Type et priorité") }}</small></span>
+                    </li>
+                    <li class="rq-step-indicator" data-wizard-indicator="2">
+                        <span class="rq-step-dot">3</span>
+                        <span><strong>{{ t("Vérifier") }}</strong><small>{{ t("Avant envoi") }}</small></span>
+                    </li>
+                </ol>
+
+                <div class="rq-wizard-body">
+                    {% if demandes_similaires %}
+                    <div class="rq-alert rq-alert-warning" role="alert">
+                        {{ icon("alert-circle") }}
+                        <div>
+                            <strong>{{ t("Demande similaire détectée.") }}</strong>
+                            <p>{{ t("Une demande avec le même titre est déjà en cours. Consultez-la avant de créer un doublon.") }}</p>
+                            <ul class="rq-similar-list">
+                                {% for similaire in demandes_similaires %}
+                                <li>
+                                    <a href="{{ url_for('demandes.detail', demande_id=similaire.id) }}">{{ similaire.titre }}</a>
+                                    — {{ similaire.reference }} ({{ status_labels.get(similaire.statut, similaire.statut) }})
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            <p>{{ t("Si votre besoin est différent, confirmez à nouveau la soumission depuis la dernière étape.") }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="rq-step-panel" data-wizard-step data-step="0">
+                        <h2>{{ t("Quel est votre besoin ?") }}</h2>
+                        <p>{{ t("Donnez un titre court et décrivez le contexte, l'objectif et le résultat attendu avec vos mots.") }}</p>
+
+                        <div class="rq-field">
+                            {{ form.titre.label(class="form-label") }}
+                            {{ form.titre(class="form-input", placeholder=t("Ex. Export CSV des rapports mensuels"), autocomplete="off") }}
+                            {% for error in form.titre.errors %}
+                            <p class="form-error">{{ error }}</p>
+                            {% endfor %}
+                            <p class="rq-field-help"><span>{{ t("Un titre clair facilite le traitement de votre demande.") }}</span><span>{{ t("5 à 150 caractères") }}</span></p>
+                        </div>
+
+                        <div class="rq-field">
+                            {{ form.description.label(class="form-label") }}
+                            {{ form.description(class="form-input form-textarea", rows=9, placeholder=t("Contexte, objectif, critères d'acceptation...")) }}
+                            {% for error in form.description.errors %}
+                            <p class="form-error">{{ error }}</p>
+                            {% endfor %}
+                            <p class="rq-field-help">
+                                <span>{{ t("La description est obligatoire pour soumettre la demande.") }}</span>
+                                <span class="rq-char-count" data-char-count>0 / 5000</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="rq-step-panel" data-wizard-step data-step="1" hidden>
+                        <p class="rq-eyebrow">{{ t("Options avancées") }}</p>
+                        <h2>{{ t("Qualifiez votre demande") }}</h2>
+                        <p>{{ t("Choisissez la catégorie et la priorité qui correspondent le mieux à votre besoin. Des valeurs par défaut sont proposées.") }}</p>
+
+                        <fieldset class="rq-field">
+                            <legend class="form-label">{{ t("Type de demande") }}</legend>
+                            <div class="rq-choice-grid">
+                                {% for value, label in type_choices %}
+                                {% set icone = "edit" %}
+                                {% if value == "CORRECTIF" %}{% set icone = "check-circle" %}{% endif %}
+                                {% if value == "NOUVEAU_PROJET" %}{% set icone = "folder" %}{% endif %}
+                                {% if value == "MAINTENANCE" %}{% set icone = "settings" %}{% endif %}
+                                <label class="rq-choice">
+                                    <input type="radio" name="type_demande" value="{{ value }}" data-label="{{ label }}"{% if form.type_demande.data == value %} checked{% endif %}>
+                                    <span class="rq-choice-icon">{{ icon(icone) }}</span>
+                                    <span class="rq-choice-copy">
+                                        <strong>{{ label }}</strong>
+                                        <small>{{ descriptions_type.get(value, "") }}</small>
+                                    </span>
+                                    <span class="rq-choice-check">{{ icon("check") }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            {% for error in form.type_demande.errors %}
+                            <p class="form-error">{{ error }}</p>
+                            {% endfor %}
+                        </fieldset>
+
+                        <fieldset class="rq-field">
+                            <legend class="form-label">{{ t("Priorité") }}</legend>
+                            <div class="rq-choice-grid">
+                                {% for value, label in priority_choices %}
+                                <label class="rq-choice">
+                                    <input type="radio" name="priorite" value="{{ value }}" data-label="{{ label }}"{% if form.priorite.data == value %} checked{% endif %}>
+                                    <span class="rq-choice-icon">{{ icon("flag") }}</span>
+                                    <span class="rq-choice-copy">
+                                        <strong>{{ label }}</strong>
+                                        <small>{{ descriptions_priorite.get(value, "") }}</small>
+                                    </span>
+                                    <span class="rq-choice-check">{{ icon("check") }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            {% for error in form.priorite.errors %}
+                            <p class="form-error">{{ error }}</p>
+                            {% endfor %}
+                        </fieldset>
+                    </div>
+
+                    <div class="rq-step-panel" data-wizard-step data-step="2" hidden>
+                        <h2>{{ t("Vérifiez avant d'envoyer") }}</h2>
+                        <p>{{ t("Relisez les informations ci-dessous. Vous pouvez revenir en arrière pour modifier un élément.") }}</p>
+
+                        <div class="rq-summary">
+                            <div class="rq-summary-row">
+                                <span class="rq-summary-label">{{ t("Titre") }}</span>
+                                <span class="rq-summary-value" data-summary-title>{{ t("À compléter") }}</span>
+                            </div>
+                            <div class="rq-summary-row">
+                                <span class="rq-summary-label">{{ t("Type") }}</span>
+                                <span class="rq-summary-value" data-summary-type>{{ t("À sélectionner") }}</span>
+                            </div>
+                            <div class="rq-summary-row">
+                                <span class="rq-summary-label">{{ t("Priorité") }}</span>
+                                <span class="rq-summary-value" data-summary-priority>{{ t("À sélectionner") }}</span>
+                            </div>
+                            <div class="rq-summary-row">
+                                <span class="rq-summary-label">{{ t("Description") }}</span>
+                                <span class="rq-summary-value" data-summary-description>{{ t("Aucune description pour le moment.") }}</span>
+                            </div>
+                        </div>
+
+                        <div class="rq-form-actions">
+                            {{ form.save_draft(class="btn btn-secondary") }}
+                            {{ form.submit_request(class="btn btn-primary") }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rq-wizard-nav">
+                    <button class="btn btn-secondary" type="button" data-wizard-prev>{{ t("Précédent") }}</button>
+                    <button class="btn btn-primary" type="button" data-wizard-next>{{ t("Continuer") }} {{ icon("arrow-right") }}</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

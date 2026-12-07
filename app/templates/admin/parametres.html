@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% from "macros.html" import card, icon %}
 
-{% block title %}Paramètres généraux - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Paramètres généraux") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <p class="page-kicker">Administration</p>
-        <h1>Paramètres généraux</h1>
-        <p class="page-subtitle">Personnalisez l'application et les valeurs par défaut de l'interface.</p>
+        <p class="page-kicker">{{ t("Administration") }}</p>
+        <h1>{{ t("Paramètres généraux") }}</h1>
+        <p class="page-subtitle">{{ t("Personnalisez l'application et les valeurs par défaut de l'interface.") }}</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Utilisateurs</a>
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_audit') }}">{{ icon("clock") }} Journal d'audit</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">{{ t("Utilisateurs") }}</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_audit') }}">{{ icon("clock") }} {{ t("Journal d'audit") }}</a>
     </div>
 </div>
 
@@ -28,7 +28,7 @@
                     {% for error in form.nom_application.errors %}
                     <p class="form-error">{{ error }}</p>
                     {% endfor %}
-                    <p class="form-help">Affiché dans la navigation, la connexion et les titres de page.</p>
+                    <p class="form-help">{{ t("Affiché dans la navigation, la connexion et les titres de page.") }}</p>
                 </div>
                 <div class="form-group">
                     {{ form.nom_organisation.label(class="form-label") }}
@@ -46,7 +46,7 @@
                     {% for error in form.elements_par_page.errors %}
                     <p class="form-error">{{ error }}</p>
                     {% endfor %}
-                    <p class="form-help">Nombre de résultats affichés sur les listes paginées (5 à 100).</p>
+                    <p class="form-help">{{ t("Nombre de résultats affichés sur les listes paginées (5 à 100).") }}</p>
                 </div>
                 <div class="form-group">
                     {{ form.taille_max_fichiers_mo.label(class="form-label") }}
@@ -55,16 +55,14 @@
                     <p class="form-error">{{ error }}</p>
                     {% endfor %}
                     <p class="form-help">
-                        Limite technique de l'installation :
-                        {{ (config['LIVRABLES_TAILLE_MAX'] / 1024 / 1024)|round(1) }} Mo.
-                        La limite appliquée ne peut pas dépasser cette valeur.
+                        {{ t("Limite technique de l'installation : {size} Mo. La limite appliquée ne peut pas dépasser cette valeur.", size=(config['LIVRABLES_TAILLE_MAX'] / 1024 / 1024)|round(1)) }}
                     </p>
                 </div>
             </div>
 
             <label class="form-check">
                 {{ form.afficher_organisation() }}
-                <span>{{ form.afficher_organisation.label.text }}</span>
+                <span>{{ t(form.afficher_organisation.label.text) }}</span>
             </label>
 
             <div class="form-actions">
@@ -76,8 +74,7 @@
 
 {% call card("Sécurité et configuration technique") %}
 <p class="text-muted">
-    Les secrets techniques (clé secrète, connexion à la base de données, URL du service Ollama)
-    ne sont pas modifiables depuis cette page. Utilisez la configuration serveur pour ces valeurs.
+    {{ t("Les secrets techniques (clé secrète, connexion à la base de données) ne sont pas modifiables depuis cette page. Utilisez la configuration serveur pour ces valeurs.") }}
 </p>
 {% endcall %}
 {% endblock %}

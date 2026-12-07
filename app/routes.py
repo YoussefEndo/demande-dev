@@ -13,7 +13,18 @@ from app.forms import (
     AdminUserCreateForm,
     AdminUserEditForm,
 )
-from app.models import AdminAuditAction, AdminAuditLog, Role, User
+from app.i18n import tr
+from app.models import (
+    AdminAuditAction,
+    AdminAuditLog,
+    DevelopmentRequest,
+    Projet,
+    ProjetStatus,
+    Role,
+    Tache,
+    TacheStatut,
+    User,
+)
 from app.permissions import role_required
 from app.services.parametres import obtenir_parametres
 from app.services.recherche import (
@@ -29,7 +40,6 @@ main = Blueprint("main", __name__)
 
 ROLE_VARIANTS = {
     Role.DEMANDEUR: "neutral",
-    Role.RESPONSABLE_IT: "info",
     Role.DEVELOPPEUR: "warning",
     Role.ADMIN: "success",
 }
@@ -93,12 +103,25 @@ def health():
         current_app.logger.exception("Echec du controle de sante")
         return jsonify(status="error", database="error"), 503
 
+    environnement = current_app.config.get("ENVIRONMENT")
+    if environnement == "production" and etat["livrables"] != "ok":
+        etat["status"] = "error"
+        return jsonify(etat), 503
     if (
-        current_app.config.get("ENVIRONMENT") == "production"
+        environnement == "production"
         and etat["migration"] == "non_initialisee"
     ):
         etat["status"] = "error"
         return jsonify(etat), 503
+
+    # Restreindre les détails techniques hors production ou loopback.
+    if environnement == "production" and request.remote_addr not in (
+        "127.0.0.1",
+        "::1",
+    ):
+        etat.pop("environment", None)
+        etat.pop("migration", None)
+        etat.pop("livrables", None)
     return jsonify(etat)
 
 
@@ -107,6 +130,106 @@ def health():
 def index():
     contexte = contexte_tableau_bord(current_user, request.args)
     return render_template("dashboard.html", **contexte)
+
+
+def _compter(requete):
+    return db.session.execute(requete).scalar_one()
+
+
+def _stats_profil(user):
+    projets_visibles = Projet.visible_pour(user).subquery()
+    if user.role == Role.DEMANDEUR:
+        return [
+            (
+                _compter(
+                    db.select(func.count())
+                    .select_from(DevelopmentRequest)
+                    .where(DevelopmentRequest.demandeur_id == user.id)
+                ),
+                tr("demande(s) déposée(s)"),
+                "file",
+            ),
+            (
+                _compter(db.select(func.count()).select_from(projets_visibles)),
+                tr("projet(s) en cours"),
+                "folder",
+            ),
+        ]
+    if user.role == Role.DEVELOPPEUR:
+        return [
+            (
+                _compter(db.select(func.count()).select_from(projets_visibles)),
+                tr("projet(s) affecté(s)"),
+                "folder",
+            ),
+            (
+                _compter(
+                    db.select(func.count())
+                    .select_from(Tache)
+                    .where(
+                        Tache.assigne_id == user.id,
+                        Tache.statut != TacheStatut.TERMINE,
+                    )
+                ),
+                tr("tâche(s) active(s)"),
+                "check",
+            ),
+        ]
+    return [
+        (
+            _compter(
+                db.select(func.count())
+                .select_from(Projet)
+                .where(Projet.statut != ProjetStatus.CLOTURE)
+            ),
+            tr("projet(s) en cours de suivi"),
+            "folder",
+        ),
+        (
+            _compter(
+                db.select(func.count())
+                .select_from(DevelopmentRequest)
+                .where(
+                    DevelopmentRequest.statut.in_(
+                        ["SOUMISE", "EN_ANALYSE", "A_CLARIFIER", "APPROUVEE"]
+                    )
+                )
+            ),
+            tr("demande(s) à traiter"),
+            "inbox",
+        ),
+    ]
+
+
+@main.route("/profil")
+@login_required
+def profil():
+    if current_user.role == Role.DEMANDEUR:
+        espace_label = tr("Espace demandeur")
+        liens_profil = [
+            (tr("Mes demandes"), url_for("demandes.liste")),
+            (tr("Mes projets"), url_for("projets.liste")),
+        ]
+    elif current_user.role == Role.DEVELOPPEUR:
+        espace_label = tr("Espace développeur")
+        liens_profil = [
+            (tr("Mes projets"), url_for("projets.liste")),
+            (tr("Mes tâches"), url_for("recherche.taches")),
+        ]
+    else:
+        espace_label = tr("Espace IT")
+        liens_profil = [
+            (tr("Gérer les utilisateurs"), url_for("main.admin_utilisateurs")),
+            (tr("Journal d'audit"), url_for("main.admin_audit")),
+            (tr("Paramètres"), url_for("main.admin_parametres")),
+        ]
+
+    return render_template(
+        "profil.html",
+        espace_label=espace_label,
+        stats_profil=_stats_profil(current_user),
+        liens_profil=liens_profil,
+    )
 
 
 @main.route("/administration/utilisateurs")

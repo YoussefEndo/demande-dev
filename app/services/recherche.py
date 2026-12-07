@@ -120,7 +120,7 @@ def filtres_demandes(args, user):
         groupe = ""
 
     demandeur = None
-    if user.role in (Role.RESPONSABLE_IT, Role.ADMIN):
+    if user.role == Role.ADMIN:
         demandeur = _utilisateur_du_parametre(
             args.get("demandeur", ""), Role.DEMANDEUR
         )
@@ -243,7 +243,7 @@ def requete_projets(user, filtres):
 
 def choix_developpeurs(user):
     requete = db.select(User).where(User.role == Role.DEVELOPPEUR)
-    if user.role not in (Role.RESPONSABLE_IT, Role.ADMIN):
+    if user.role != Role.ADMIN:
         projets_visibles = Projet.visible_pour(user).with_only_columns(Projet.id)
         requete = requete.where(
             User.projets_affectes.any(Projet.id.in_(projets_visibles))
@@ -352,7 +352,7 @@ def recherche_globale(user, q, limite=RESULTATS_PAR_CATEGORIE):
 
     categories = []
 
-    if user.role in (Role.DEMANDEUR, Role.RESPONSABLE_IT, Role.ADMIN):
+    if user.role in (Role.DEMANDEUR, Role.ADMIN):
         filtres = {
             "q": q,
             "statut": "",

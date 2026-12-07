@@ -1,78 +1,78 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge, icon, pagination_nav %}
 
-{% block title %}Demandes - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Demandes") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 {% set est_demandeur = current_user.role == "DEMANDEUR" %}
-{% set est_responsable = current_user.role in ["RESPONSABLE_IT", "ADMIN"] %}
+{% set est_responsable = current_user.role == "ADMIN" %}
 {% set a_des_filtres = filtre_q or filtre_statut or filtre_priorite or filtre_type or filtre_periode or filtre_groupe or filtre_demandeur %}
 
 <div class="page-header">
     <div>
-        <h1>{{ "Mes demandes" if current_user.role == "DEMANDEUR" else "Demandes" }}</h1>
-        <p class="page-subtitle">{{ pagination.total }} demande(s) au total.</p>
+        <h1>{{ t("Mes demandes") if current_user.role == "DEMANDEUR" else t("Demandes") }}</h1>
+        <p class="page-subtitle">{{ t("Total de demandes : {count}", count=pagination.total) }}</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-primary" href="{{ url_for('demandes.nouvelle') }}">{{ icon("plus") }} Nouvelle demande</a>
+        <a class="btn btn-primary" href="{{ url_for('demandes.nouvelle') }}">{{ icon("plus") }} {{ t("Nouvelle demande") }}</a>
     </div>
 </div>
 
 <section class="card filters-card">
     {% if est_demandeur %}
     {% set query_params = {'q': filtre_q} if filtre_q else {} %}
-    <nav class="status-tabs" aria-label="Filtrer mes demandes">
-        <a class="status-tab{{ ' active' if not filtre_groupe }}" href="{{ url_for('demandes.liste', **query_params) }}"{% if not filtre_groupe %} aria-current="page"{% endif %}>Toutes</a>
-        <a class="status-tab{{ ' active' if filtre_groupe == 'brouillons' }}" href="{{ url_for('demandes.liste', groupe='brouillons', **query_params) }}"{% if filtre_groupe == 'brouillons' %} aria-current="page"{% endif %}>Brouillons</a>
-        <a class="status-tab{{ ' active' if filtre_groupe == 'en_cours' }}" href="{{ url_for('demandes.liste', groupe='en_cours', **query_params) }}"{% if filtre_groupe == 'en_cours' %} aria-current="page"{% endif %}>En cours</a>
-        <a class="status-tab{{ ' active' if filtre_groupe == 'action' }}" href="{{ url_for('demandes.liste', groupe='action', **query_params) }}"{% if filtre_groupe == 'action' %} aria-current="page"{% endif %}>Action requise</a>
-        <a class="status-tab{{ ' active' if filtre_groupe == 'terminees' }}" href="{{ url_for('demandes.liste', groupe='terminees', **query_params) }}"{% if filtre_groupe == 'terminees' %} aria-current="page"{% endif %}>Terminées</a>
+    <nav class="status-tabs" aria-label="{{ t('Filtrer mes demandes') }}">
+        <a class="status-tab{{ ' active' if not filtre_groupe }}" href="{{ url_for('demandes.liste', **query_params) }}"{% if not filtre_groupe %} aria-current="page"{% endif %}>{{ t("Toutes") }}</a>
+        <a class="status-tab{{ ' active' if filtre_groupe == 'brouillons' }}" href="{{ url_for('demandes.liste', groupe='brouillons', **query_params) }}"{% if filtre_groupe == 'brouillons' %} aria-current="page"{% endif %}>{{ t("Brouillons") }}</a>
+        <a class="status-tab{{ ' active' if filtre_groupe == 'en_cours' }}" href="{{ url_for('demandes.liste', groupe='en_cours', **query_params) }}"{% if filtre_groupe == 'en_cours' %} aria-current="page"{% endif %}>{{ t("En cours") }}</a>
+        <a class="status-tab{{ ' active' if filtre_groupe == 'action' }}" href="{{ url_for('demandes.liste', groupe='action', **query_params) }}"{% if filtre_groupe == 'action' %} aria-current="page"{% endif %}>{{ t("Action requise") }}</a>
+        <a class="status-tab{{ ' active' if filtre_groupe == 'terminees' }}" href="{{ url_for('demandes.liste', groupe='terminees', **query_params) }}"{% if filtre_groupe == 'terminees' %} aria-current="page"{% endif %}>{{ t("Terminées") }}</a>
     </nav>
     <form method="get" class="filters">
-        <input class="form-input filters-search" type="search" name="q" value="{{ filtre_q }}" placeholder="Rechercher dans mes demandes">
+        <input class="form-input filters-search" type="search" name="q" value="{{ filtre_q }}" placeholder="{{ t('Rechercher dans mes demandes') }}">
         {% if filtre_groupe %}<input type="hidden" name="groupe" value="{{ filtre_groupe }}">{% endif %}
-        <button class="btn btn-secondary" type="submit">Rechercher</button>
+        <button class="btn btn-secondary" type="submit">{{ t("Rechercher") }}</button>
         {% if filtre_q or filtre_groupe %}
-        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">Réinitialiser</a>
+        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ t("Réinitialiser") }}</a>
         {% endif %}
     </form>
     {% else %}
     <form method="get" class="filters">
-        <input class="form-input filters-search" type="search" name="q" value="{{ filtre_q }}" placeholder="Rechercher (titre, description, référence, demandeur)">
+        <input class="form-input filters-search" type="search" name="q" value="{{ filtre_q }}" placeholder="{{ t('Rechercher (titre, description, référence, demandeur)') }}">
         <select class="form-input" name="statut">
-            <option value="">Tous les statuts</option>
+            <option value="">{{ t("Tous les statuts") }}</option>
             {% for value, label in status_choices %}
-            <option value="{{ value }}"{{ " selected" if filtre_statut == value }}>{{ label }}</option>
+            <option value="{{ value }}"{{ " selected" if filtre_statut == value }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
         <select class="form-input" name="priorite">
-            <option value="">Toutes les priorités</option>
+            <option value="">{{ t("Toutes les priorités") }}</option>
             {% for value, label in priority_choices %}
-            <option value="{{ value }}"{{ " selected" if filtre_priorite == value }}>{{ label }}</option>
+            <option value="{{ value }}"{{ " selected" if filtre_priorite == value }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
         <select class="form-input" name="type_demande">
-            <option value="">Tous les types</option>
+            <option value="">{{ t("Tous les types") }}</option>
             {% for value, label in type_choices %}
-            <option value="{{ value }}"{{ " selected" if filtre_type == value }}>{{ label }}</option>
+            <option value="{{ value }}"{{ " selected" if filtre_type == value }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
         <select class="form-input" name="periode">
-            <option value="">Toutes les périodes</option>
+            <option value="">{{ t("Toutes les périodes") }}</option>
             {% for value, label in periode_choices %}
-            <option value="{{ value }}"{{ " selected" if filtre_periode == value }}>{{ label }}</option>
+            <option value="{{ value }}"{{ " selected" if filtre_periode == value }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
         {% if est_responsable %}
         <select class="form-input" name="demandeur">
-            <option value="">Tous les demandeurs</option>
+            <option value="">{{ t("Tous les demandeurs") }}</option>
             {% for demandeur in demandeur_choices %}
             <option value="{{ demandeur.id }}"{{ " selected" if filtre_demandeur == demandeur.id }}>{{ demandeur.nom }}</option>
             {% endfor %}
         </select>
         {% endif %}
-        <button class="btn btn-secondary" type="submit">Filtrer</button>
-        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">Réinitialiser</a>
+        <button class="btn btn-secondary" type="submit">{{ t("Filtrer") }}</button>
+        <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ t("Réinitialiser") }}</a>
     </form>
     {% endif %}
 </section>
@@ -84,31 +84,31 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Référence</th>
-                        <th>Titre</th>
+                        <th scope="col">{{ t("Référence") }}</th>
+                        <th scope="col">{{ t("Titre") }}</th>
                         {% if not est_demandeur %}
-                        <th>Type</th>
-                        <th>Priorité</th>
+                        <th scope="col">{{ t("Type") }}</th>
+                        <th scope="col">{{ t("Priorité") }}</th>
                         {% endif %}
-                        <th>Statut</th>
-                        {% if est_responsable %}<th>Demandeur</th>{% endif %}
-                        <th>Dernière mise à jour</th>
+                        <th scope="col">{{ t("Statut") }}</th>
+                        {% if est_responsable %}<th scope="col">{{ t("Demandeur") }}</th>{% endif %}
+                        <th scope="col">{{ t("Dernière mise à jour") }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for d in demandes %}
                     <tr>
-                        <td class="mono" data-label="Référence">
+                        <td class="mono" data-label="{{ t('Référence') }}">
                             <a class="table-link" href="{{ url_for('demandes.detail', demande_id=d.id) }}">{{ d.reference }}</a>
                         </td>
-                        <td data-label="Titre">{{ d.titre }}</td>
+                        <td data-label="{{ t('Titre') }}">{{ d.titre }}</td>
                         {% if not est_demandeur %}
-                        <td data-label="Type">{{ d.type_label }}</td>
-                        <td data-label="Priorité">{{ badge(d.priority_label, priority_variants.get(d.priorite, "neutral")) }}</td>
+                        <td data-label="{{ t('Type') }}">{{ t(d.type_label) }}</td>
+                        <td data-label="{{ t('Priorité') }}">{{ badge(d.priority_label, priority_variants.get(d.priorite, "neutral")) }}</td>
                         {% endif %}
-                        <td data-label="Statut">{{ badge(d.demandeur_status_label if est_demandeur else d.status_label, status_variants.get(d.statut, "neutral")) }}</td>
-                        {% if est_responsable %}<td data-label="Demandeur">{{ d.demandeur.nom }}</td>{% endif %}
-                        <td class="text-muted" data-label="Dernière mise à jour">{{ d.updated_at.strftime("%d/%m/%Y") }}</td>
+                        <td data-label="{{ t('Statut') }}">{{ badge(d.demandeur_status_label if est_demandeur else d.status_label, status_variants.get(d.statut, "neutral")) }}</td>
+                        {% if est_responsable %}<td data-label="{{ t('Demandeur') }}">{{ d.demandeur.nom }}</td>{% endif %}
+                        <td class="text-muted" data-label="{{ t('Dernière mise à jour') }}">{{ d.updated_at.strftime("%d/%m/%Y") }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -121,11 +121,11 @@
 <section class="card">
     <div class="empty-state">
         {% if a_des_filtres %}
-        <p>Aucune demande ne correspond à votre recherche.</p>
-        <a class="link-more" href="{{ url_for('demandes.liste') }}">Réinitialiser les filtres</a>
+        <p>{{ t("Aucune demande ne correspond à votre recherche.") }}</p>
+        <a class="link-more" href="{{ url_for('demandes.liste') }}">{{ t("Réinitialiser les filtres") }}</a>
         {% else %}
-        <p>Vous n'avez pas encore de demande.</p>
-        <a class="link-more" href="{{ url_for('demandes.nouvelle') }}">Créer votre première demande</a>
+        <p>{{ t("Vous n'avez pas encore de demande.") }}</p>
+        <a class="link-more" href="{{ url_for('demandes.nouvelle') }}">{{ t("Créer votre première demande") }}</a>
         {% endif %}
     </div>
 </section>

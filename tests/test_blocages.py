@@ -70,7 +70,7 @@ def creer_tache(app, projet_id, titre="Tâche de test", assigne_id=None):
 def creer_contexte(app, create_user, create_demande):
     demandeur_id = create_user(nom="Diane Demandeur", email="demandeur@test.fr")
     it_id = create_user(
-        nom="Rémi Responsable", email="responsable@test.fr", role=Role.RESPONSABLE_IT
+        nom="Rémi Responsable", email="responsable@test.fr", role=Role.ADMIN
     )
     dev1_id = create_user(nom="Karl Dev", email="dev1@test.fr", role=Role.DEVELOPPEUR)
     dev2_id = create_user(nom="Nina Dev", email="dev2@test.fr", role=Role.DEVELOPPEUR)

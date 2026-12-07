@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge %}
 
-{% block title %}Modifier {{ projet.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Modifier {reference}", reference=projet.reference) }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
         <p class="page-kicker mono">{{ projet.reference }}</p>
-        <h1>Modifier le projet</h1>
-        <p class="page-subtitle">Nom, description courte, priorité et dates prévues.</p>
+        <h1>{{ t("Modifier le projet") }}</h1>
+        <p class="page-subtitle">{{ t("Nom, description courte, priorité et dates prévues.") }}</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">Annuler</a>
+        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ t("Annuler") }}</a>
     </div>
 </div>
 
@@ -24,7 +24,7 @@
                 {{ form.nom.label(class="form-label") }}
                 {{ form.nom(class="form-input", autocomplete="off") }}
                 {% for error in form.nom.errors %}
-                <p class="form-error">{{ error }}</p>
+                <p class="form-error">{{ t(error) }}</p>
                 {% endfor %}
             </div>
 
@@ -33,7 +33,7 @@
                     {{ form.priorite.label(class="form-label") }}
                     {{ form.priorite(class="form-input") }}
                     {% for error in form.priorite.errors %}
-                    <p class="form-error">{{ error }}</p>
+                    <p class="form-error">{{ t(error) }}</p>
                     {% endfor %}
                 </div>
             </div>
@@ -42,7 +42,7 @@
                 {{ form.description.label(class="form-label") }}
                 {{ form.description(class="form-input form-textarea", rows=5) }}
                 {% for error in form.description.errors %}
-                <p class="form-error">{{ error }}</p>
+                <p class="form-error">{{ t(error) }}</p>
                 {% endfor %}
             </div>
 
@@ -51,14 +51,14 @@
                     {{ form.date_debut_prevue.label(class="form-label") }}
                     {{ form.date_debut_prevue(class="form-input") }}
                     {% for error in form.date_debut_prevue.errors %}
-                    <p class="form-error">{{ error }}</p>
+                    <p class="form-error">{{ t(error) }}</p>
                     {% endfor %}
                 </div>
                 <div class="form-group">
                     {{ form.date_fin_prevue.label(class="form-label") }}
                     {{ form.date_fin_prevue(class="form-input") }}
                     {% for error in form.date_fin_prevue.errors %}
-                    <p class="form-error">{{ error }}</p>
+                    <p class="form-error">{{ t(error) }}</p>
                     {% endfor %}
                 </div>
             </div>

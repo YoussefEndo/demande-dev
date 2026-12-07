@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Tableau de bord - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Tableau de bord") }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block extra_head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/demandeur.css') }}">
+{% endblock %}
 
 {% block content %}
 {% include vue %}

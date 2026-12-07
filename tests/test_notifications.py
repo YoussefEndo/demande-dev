@@ -97,7 +97,7 @@ def creer_notification(
 def creer_contexte(app, create_user, create_demande, statut_projet=ProjetStatus.EN_DEVELOPPEMENT):
     demandeur_id = create_user(nom="Diane Demandeur", email="demandeur@test.fr")
     it_id = create_user(
-        nom="Rémi Responsable", email="responsable@test.fr", role=Role.RESPONSABLE_IT
+        nom="Rémi Responsable", email="responsable@test.fr", role=Role.ADMIN
     )
     dev1_id = create_user(nom="Karl Dev", email="dev1@test.fr", role=Role.DEVELOPPEUR)
     dev2_id = create_user(nom="Nina Dev", email="dev2@test.fr", role=Role.DEVELOPPEUR)
@@ -409,7 +409,9 @@ class TestListe:
         login("dev1@test.fr")
 
         html = client.get("/").get_data(as_text=True)
-        assert "Notifications (1)" in html
+        nav = html.partition('<nav class="sidebar-nav requester-nav"')[2].partition("</nav>")[0]
+        assert "Notifications" not in nav
+        assert 'title="Notifications (1 non lue(s))"' in html
 
     def test_nav_sans_compteur_quand_tout_est_lu(
         self, client, app, create_user, create_demande, login
@@ -419,7 +421,9 @@ class TestListe:
         login("dev1@test.fr")
 
         html = client.get("/").get_data(as_text=True)
-        assert "Notifications (1)" not in html
+        nav = html.partition('<nav class="sidebar-nav requester-nav"')[2].partition("</nav>")[0]
+        assert "Notifications" not in nav
+        assert 'title="Notifications (1 non lue(s))"' not in html
 
 
 class TestMarquage:

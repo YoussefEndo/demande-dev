@@ -29,13 +29,13 @@ from app.services.recherche import (
 
 demandes = Blueprint("demandes", __name__, url_prefix="/demandes")
 
-MODULE_ROLES = (Role.DEMANDEUR, Role.RESPONSABLE_IT, Role.ADMIN)
+MODULE_ROLES = (Role.DEMANDEUR, Role.ADMIN)
 
 
 def can_view(demande, user):
     if demande.demandeur_id == user.id:
         return True
-    return user.role in (Role.RESPONSABLE_IT, Role.ADMIN) and demande.statut != Status.BROUILLON
+    return user.role == Role.ADMIN and demande.statut != Status.BROUILLON
 
 
 def get_demande_or_404(demande_id):
@@ -108,7 +108,7 @@ def flash_resultat(demande, soumettre, renvoi=False):
 
 def historique_visible(demande, user):
     entrees = [entree for entree in demande.audit_logs if entree.projet_id is None]
-    if user.role in (Role.RESPONSABLE_IT, Role.ADMIN):
+    if user.role == Role.ADMIN:
         return entrees
     return [entree for entree in entrees if entree.action != AuditAction.COMMENTAIRE_INTERNE]
 
@@ -144,8 +144,13 @@ def liste():
         demandeur=filtres["demandeur_id"],
     )
 
+    modele = (
+        "demandes/liste_demandeur.html"
+        if current_user.role == Role.DEMANDEUR
+        else "demandes/liste.html"
+    )
     return render_template(
-        "demandes/liste.html",
+        modele,
         demandes=pagination.items,
         pagination=pagination,
         params_pagination=params,
@@ -158,7 +163,11 @@ def liste():
         filtre_demandeur=filtres["demandeur_id"],
         demandeur_choices=choix_demandeurs(),
         periode_choices=PERIODE_CHOICES,
-        status_choices=Status.choices(),
+        status_choices=(
+            [(valeur, Status.DEMANDEUR_LABELS[valeur]) for valeur in Status.ALL]
+            if current_user.role == Role.DEMANDEUR
+            else Status.choices()
+        ),
         priority_choices=Priority.choices(),
         type_choices=RequestType.choices(),
         status_variants=Status.BADGE_VARIANTS,
@@ -175,6 +184,11 @@ def nouvelle():
         form.type_demande.data = RequestType.EVOLUTION
         form.priorite.data = Priority.MOYENNE
     similaires = []
+    modele = (
+        "demandes/nouvelle_demandeur.html"
+        if current_user.role == Role.DEMANDEUR
+        else "demandes/nouvelle.html"
+    )
     if form.validate_on_submit():
         soumettre = bool(form.submit_request.data)
         if soumettre and not form.confirmer_doublon.data:
@@ -186,10 +200,12 @@ def nouvelle():
                     "warning",
                 )
                 return render_template(
-                    "demandes/nouvelle.html",
+                    modele,
                     form=form,
                     demandes_similaires=similaires,
                     status_labels=Status.LABELS,
+                    priority_choices=Priority.choices(),
+                    type_choices=RequestType.choices(),
                 )
         demande = DevelopmentRequest(demandeur_id=current_user.id)
         apply_form(demande, form)
@@ -203,10 +219,12 @@ def nouvelle():
         return redirect(url_for("demandes.detail", demande_id=demande.id))
 
     return render_template(
-        "demandes/nouvelle.html",
+        modele,
         form=form,
         demandes_similaires=similaires,
         status_labels=Status.LABELS,
+        priority_choices=Priority.choices(),
+        type_choices=RequestType.choices(),
     )
 
 
@@ -217,15 +235,18 @@ def detail(demande_id):
     demande = get_demande_or_404(demande_id)
     if not can_view(demande, current_user):
         abort(403)
+    modele = (
+        "demandes/detail_demandeur.html"
+        if current_user.role == Role.DEMANDEUR
+        else "demandes/detail.html"
+    )
     return render_template(
-        "demandes/detail.html",
+        modele,
         demande=demande,
         entrees_audit=historique_visible(demande, current_user),
         decision=decision_visible(demande),
-        resume_confirme=demande.resume_confirme,
-        manques_approbation=demande.manques_approbation,
-        peut_analyser=current_user.role == Role.RESPONSABLE_IT,
-        peut_commenter=current_user.role in (Role.RESPONSABLE_IT, Role.ADMIN),
+        peut_analyser=current_user.role == Role.ADMIN,
+        peut_commenter=current_user.role == Role.ADMIN,
         status_variants=Status.BADGE_VARIANTS,
         priority_variants=Priority.BADGE_VARIANTS,
     )
@@ -250,7 +271,12 @@ def modifier(demande_id):
         flash_resultat(demande, soumettre, renvoi)
         return redirect(url_for("demandes.detail", demande_id=demande.id))
 
-    return render_template("demandes/modifier.html", form=form, demande=demande)
+    modele = (
+        "demandes/modifier_demandeur.html"
+        if current_user.role == Role.DEMANDEUR
+        else "demandes/modifier.html"
+    )
+    return render_template(modele, form=form, demande=demande)
 
 
 @demandes.route("/<int:demande_id>/soumettre", methods=["POST"])

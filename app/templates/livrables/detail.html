@@ -1,29 +1,29 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge, card %}
 
-{% block title %}{{ livrable.titre }} - Livrable - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ livrable.titre }} - {{ t("Livrable") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <p class="page-kicker mono">{{ projet.reference }} · Livrable #{{ livrable.id }}</p>
+        <p class="page-kicker mono">{{ projet.reference }} · {{ t("Livrable #{number}", number=livrable.id) }}</p>
         <h1>{{ livrable.titre }}</h1>
         <div class="badges">
             {{ badge(version.statut_label if version else "—", statut_variants.get(version.statut, "neutral") if version else "neutral") }}
-            {{ badge("Version " ~ version.numero, "info") if version else "" }}
+            {{ badge(t("Version {number}", number=version.numero), "info") if version else "" }}
         </div>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">Retour au projet</a>
+        <a class="btn btn-secondary" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ t("Retour au projet") }}</a>
         {% if peut_soumettre_version %}
-        <a class="btn btn-primary" href="{{ url_for('livrables.nouvelle_version', livrable_id=livrable.id) }}">Soumettre une nouvelle version</a>
+        <a class="btn btn-primary" href="{{ url_for('livrables.nouvelle_version', livrable_id=livrable.id) }}">{{ t("Soumettre une nouvelle version") }}</a>
         {% endif %}
     </div>
 </div>
 
 {% if version and version.statut == "A_CORRIGER" %}
 <p class="alert alert-warning">
-    Des corrections ont été demandées : {{ version.commentaire_validation }}
+    {{ t("Des corrections ont été demandées : {comment}", comment=version.commentaire_validation) }}
 </p>
 {% endif %}
 
@@ -31,42 +31,42 @@
     {% call card("Informations") %}
     <dl class="meta-list">
         <div>
-            <dt>Projet</dt>
+            <dt>{{ t("Projet") }}</dt>
             <dd>
                 <a class="table-link mono" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ projet.reference }}</a>
                 — {{ projet.nom }}
             </dd>
         </div>
         <div>
-            <dt>Auteur initial</dt>
+            <dt>{{ t("Auteur initial") }}</dt>
             <dd>{{ livrable.auteur.nom }}</dd>
         </div>
         <div>
-            <dt>Demandeur</dt>
+            <dt>{{ t("Demandeur") }}</dt>
             <dd>{{ projet.demande.demandeur.nom }}</dd>
         </div>
         <div>
-            <dt>Soumis le</dt>
-            <dd>{{ livrable.created_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+            <dt>{{ t("Soumis le") }}</dt>
+            <dd>{{ format_datetime(livrable.created_at) }}</dd>
         </div>
         <div>
-            <dt>Versions</dt>
+            <dt>{{ t("Versions") }}</dt>
             <dd>{{ livrable.nombre_versions }}</dd>
         </div>
     </dl>
     {% endcall %}
 
-    {% call card("Dernière version", "Version " ~ version.numero if version else "Aucune version") %}
+    {% call card(t("Dernière version"), t("Version {number}", number=version.numero) if version else t("Aucune version")) %}
     {% if version %}
     <p class="text-muted">
-        Soumise par {{ version.auteur.nom }} le {{ version.created_at.strftime("%d/%m/%Y à %H:%M") }}.
+        {{ t("Soumise par {name} le {date}.", name=version.auteur.nom, date=format_datetime(version.created_at)) }}
     </p>
     {% if version.description %}
     <p class="description">{{ version.description }}</p>
     {% endif %}
     {% if version.liens_internes %}
     <div class="livrable-liens">
-        <p class="form-label">Liens internes</p>
+        <p class="form-label">{{ t("Liens internes") }}</p>
         <ul>
             {% for lien in version.liens_internes %}
             <li><a class="table-link" href="{{ lien }}">{{ lien }}</a></li>
@@ -77,47 +77,51 @@
     {% if version.fichier_stocke %}
     <p class="livrable-fichier">
         <a class="btn btn-secondary btn-sm" href="{{ url_for('livrables.telecharger', livrable_id=livrable.id, version_id=version.id) }}">
-            Télécharger {{ version.fichier_nom_original }}
+            {{ t("Télécharger {name}", name=version.fichier_nom_original) }}
         </a>
         <span class="text-muted">{{ version.fichier_taille_lisible }} · {{ version.fichier_mime }}</span>
     </p>
     {% else %}
-    <p class="text-muted">Aucun fichier joint : livrable textuel et/ou liens internes.</p>
+    <p class="text-muted">{{ t("Aucun fichier joint : livrable textuel et/ou liens internes.") }}</p>
     {% endif %}
     {% else %}
-    <p class="text-muted">Aucune version disponible.</p>
+    <p class="text-muted">{{ t("Aucune version disponible.") }}</p>
     {% endif %}
     {% endcall %}
 </div>
 
 {% if peut_valider %}
-{% call card("Validation technique", "Acceptez le livrable ou demandez des corrections. Un commentaire est obligatoire pour demander des corrections.") %}
+{% call card(t("Validation technique"), t("Acceptez le livrable ou demandez des corrections. Un commentaire est obligatoire pour demander des corrections.")) %}
 <form method="post" action="{{ url_for('livrables.valider', livrable_id=livrable.id) }}">
     {{ form_validation.hidden_tag() }}
     <div class="form-group">
         {{ form_validation.commentaire.label(class="form-label") }}
-        {{ form_validation.commentaire(class="form-input", rows="3", placeholder="Commentaire de validation ou motif des corrections...") }}
+        {{ form_validation.commentaire(class="form-input", rows="3", placeholder=t("Commentaire de validation ou motif des corrections...")) }}
         {% for error in form_validation.commentaire.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error">{{ t(error) }}</p>
         {% endfor %}
     </div>
     <div class="form-actions">
-        <button class="btn btn-primary" type="submit" name="decision" value="ACCEPTER">Accepter le livrable</button>
-        <button class="btn btn-danger" type="submit" name="decision" value="CORRIGER">Demander des corrections</button>
+        <button class="btn btn-primary" type="submit" name="decision" value="ACCEPTER">{{ t("Accepter le livrable") }}</button>
+        <button class="btn btn-danger" type="submit" name="decision" value="CORRIGER">{{ t("Demander des corrections") }}</button>
     </div>
 </form>
+{% endcall %}
+{% elif current_user.role == "ADMIN" %}
+{% call card(t("Validation technique"), t("La validation technique est réservée au responsable IT.")) %}
+<p class="text-muted">{{ t("Vous pouvez consulter l'état de la validation sans intervenir sur la décision technique.") }}</p>
 {% endcall %}
 {% endif %}
 
 {% if peut_valider_demandeur %}
-{% call card("Validation du demandeur", "La validation technique est terminée. Vous pouvez accepter la livraison.") %}
+{% call card(t("Validation du demandeur"), t("La validation technique est terminée. Vous pouvez accepter la livraison.")) %}
 <form method="post" action="{{ url_for('livrables.valider_demandeur', livrable_id=livrable.id) }}">
     {{ form_demandeur.hidden_tag() }}
     <div class="form-group">
         {{ form_demandeur.commentaire.label(class="form-label") }}
-        {{ form_demandeur.commentaire(class="form-input", rows="3", placeholder="Commentaire facultatif...") }}
+        {{ form_demandeur.commentaire(class="form-input", rows="3", placeholder=t("Commentaire facultatif...")) }}
         {% for error in form_demandeur.commentaire.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error">{{ t(error) }}</p>
         {% endfor %}
     </div>
     <div class="form-actions">
@@ -133,8 +137,8 @@
     {% for v in livrable.versions %}
     <li class="timeline-item">
         <div class="timeline-head">
-            <strong>Version {{ v.numero }} — {{ v.statut_label }}</strong>
-            <span class="timeline-meta">{{ v.auteur.nom }} — {{ v.created_at.strftime("%d/%m/%Y à %H:%M") }}</span>
+            <strong>{{ t("Version {number}", number=v.numero) }} — {{ t(v.statut_label) }}</strong>
+            <span class="timeline-meta">{{ v.auteur.nom }} — {{ format_datetime(v.created_at) }}</span>
         </div>
         <p class="timeline-transition">
             {{ badge(v.statut_label, statut_variants.get(v.statut, "neutral")) }}
@@ -142,7 +146,7 @@
             <a class="table-link" href="{{ url_for('livrables.telecharger', livrable_id=livrable.id, version_id=v.id) }}">{{ v.fichier_nom_original }}</a>
             <span class="text-muted">({{ v.fichier_taille_lisible }})</span>
             {% else %}
-            <span class="text-muted">Sans fichier joint</span>
+            <span class="text-muted">{{ t("Sans fichier joint") }}</span>
             {% endif %}
         </p>
         {% if v.description %}
@@ -150,7 +154,7 @@
         {% endif %}
         {% if v.liens_internes %}
         <p class="timeline-commentaire">
-            Liens :
+            {{ t("Liens") }} :
             {% for lien in v.liens_internes %}
             <a class="table-link" href="{{ lien }}">{{ lien }}</a>{{ " · " if not loop.last }}
             {% endfor %}
@@ -158,19 +162,18 @@
         {% endif %}
         {% if v.commentaire_validation %}
         <p class="timeline-commentaire">
-            <strong>Commentaire de validation :</strong> {{ v.commentaire_validation }}
+            <strong>{{ t("Commentaire de validation :") }}</strong> {{ v.commentaire_validation }}
         </p>
         {% endif %}
         {% if v.valide_par %}
         <p class="text-muted">
-            Décision de {{ v.valide_par.nom }}
-            {% if v.valide_le %}le {{ v.valide_le.strftime("%d/%m/%Y à %H:%M") }}{% endif %}.
+            {{ t("Décision de {name}", name=v.valide_par.nom) }}
+            {% if v.valide_le %}{{ t("le {date}.", date=format_datetime(v.valide_le)) }}{% endif %}
         </p>
         {% endif %}
         {% if v.demandeur_a_valide %}
         <p class="text-muted">
-            Livraison validée par {{ v.demandeur.nom }}
-            le {{ v.demandeur_valide_le.strftime("%d/%m/%Y à %H:%M") }}
+            {{ t("Livraison validée par {name} le {date}", name=v.demandeur.nom, date=format_datetime(v.demandeur_valide_le)) }}
             {% if v.commentaire_demandeur %}— {{ v.commentaire_demandeur }}{% endif %}.
         </p>
         {% endif %}
@@ -178,7 +181,7 @@
     {% endfor %}
 </ol>
 {% else %}
-<p class="text-muted">Aucune version soumise.</p>
+<p class="text-muted">{{ t("Aucune version soumise.") }}</p>
 {% endif %}
 {% endcall %}
 {% endblock %}

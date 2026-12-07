@@ -57,22 +57,48 @@ else
   echo "Configuration existante conservée : $ENV_FILE"
 fi
 
+chmod 600 "$ENV_FILE"
+
 if grep -q 'CHANGE_ME' "$ENV_FILE"; then
   echo "Le fichier $ENV_FILE contient encore CHANGE_ME." >&2
   exit 1
 fi
 
-mkdir -p "$DEPLOY_DIR/data/livrables" "$DEPLOY_DIR/data/backups"
+env_value() {
+  grep -E "^$1=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | sed -e 's/^["'\'']//' -e 's/["'\'']$//'
+}
+
+if [ "$(env_value AD_AUTH_ENABLED)" = "1" ]; then
+  for variable in AD_SERVER AD_BASE_DN AD_ADMIN_GROUP_DN AD_DEVELOPER_GROUP_DN; do
+    if [ -z "$(env_value "$variable")" ]; then
+      echo "AD_AUTH_ENABLED=1 mais $variable est vide dans $ENV_FILE." >&2
+      exit 1
+    fi
+  done
+  CA_FILE="$(env_value AD_CA_CERT_FILE)"
+  if [ -n "$CA_FILE" ]; then
+    HOST_CA_FILE="$DEPLOY_DIR/data/tls/$(basename "$CA_FILE")"
+    if [ ! -r "$HOST_CA_FILE" ]; then
+      echo "Certificat AD introuvable : $HOST_CA_FILE" >&2
+      exit 1
+    fi
+  fi
+else
+  echo "AVERTISSEMENT : AD_AUTH_ENABLED n'est pas 1. La production n'accepte" >&2
+  echo "que l'authentification Active Directory : la page de connexion renverra 503." >&2
+fi
+
+mkdir -p "$DEPLOY_DIR/data/livrables" "$DEPLOY_DIR/data/backups" \
+  "$DEPLOY_DIR/data/tls"
 chown -R 1000:1000 "$DEPLOY_DIR/data/livrables" "$DEPLOY_DIR/data/backups"
 chmod 750 "$DEPLOY_DIR/data/livrables"
 chmod 700 "$DEPLOY_DIR/data/backups"
+chmod 755 "$DEPLOY_DIR/data/tls"
 
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --build
 
-set -a
-. "$ENV_FILE"
-set +a
-SITE_URL="${APP_BASE_URL%/}"
+SITE_URL="$(env_value APP_BASE_URL)"
+SITE_URL="${SITE_URL%/}"
 
 READY=0
 for _ in $(seq 1 60); do

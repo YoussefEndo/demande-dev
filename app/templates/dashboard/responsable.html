@@ -2,12 +2,12 @@
 
 <div class="page-header">
     <div>
-        <h1>Tableau de bord</h1>
-        <p class="page-subtitle">Pilotage des demandes, projets, tâches et livrables.</p>
+        <h1>{{ t("Tableau de bord") }}</h1>
+        <p class="page-subtitle">{{ t("Pilotage des demandes, projets, tâches et livrables.") }}</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('responsable.liste') }}">Espace IT</a>
-        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">Projets</a>
+        <a class="btn btn-secondary" href="{{ url_for('responsable.liste') }}">{{ t("Espace IT") }}</a>
+        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">{{ t("Projets") }}</a>
     </div>
 </div>
 
@@ -21,44 +21,44 @@
     {% call card("Projets", "Filtres appliqués à la liste des projets.") %}
     <form class="filters-form" method="get" action="{{ url_for('main.index') }}">
         <div class="form-group">
-            <label class="form-label" for="filtre-statut">Statut</label>
+            <label class="form-label" for="filtre-statut">{{ t("Statut") }}</label>
             <select class="form-input" id="filtre-statut" name="statut">
-                <option value="">Tous les statuts</option>
+                <option value="">{{ t("Tous les statuts") }}</option>
                 {% for valeur, libelle in statut_choices %}
                 <option value="{{ valeur }}"{{ " selected" if filtres.statut == valeur }}>{{ libelle }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label class="form-label" for="filtre-priorite">Priorité</label>
+            <label class="form-label" for="filtre-priorite">{{ t("Priorité") }}</label>
             <select class="form-input" id="filtre-priorite" name="priorite">
-                <option value="">Toutes les priorités</option>
+                <option value="">{{ t("Toutes les priorités") }}</option>
                 {% for valeur, libelle in priorite_choices %}
                 <option value="{{ valeur }}"{{ " selected" if filtres.priorite == valeur }}>{{ libelle }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label class="form-label" for="filtre-periode">Période</label>
+            <label class="form-label" for="filtre-periode">{{ t("Période") }}</label>
             <select class="form-input" id="filtre-periode" name="periode">
-                <option value="">Toutes les périodes</option>
+                <option value="">{{ t("Toutes les périodes") }}</option>
                 {% for valeur, libelle in periode_choices %}
                 <option value="{{ valeur }}"{{ " selected" if filtres.periode == valeur }}>{{ libelle }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label class="form-label" for="filtre-developpeur">Développeur</label>
+            <label class="form-label" for="filtre-developpeur">{{ t("Développeur") }}</label>
             <select class="form-input" id="filtre-developpeur" name="developpeur">
-                <option value="">Tous les développeurs</option>
+                <option value="">{{ t("Tous les développeurs") }}</option>
                 {% for dev in developpeurs %}
                 <option value="{{ dev.id }}"{{ " selected" if filtres.developpeur_id == dev.id }}>{{ dev.nom }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="filters-actions">
-            <button class="btn btn-primary" type="submit">Filtrer</button>
-            <a class="btn btn-secondary" href="{{ url_for('main.index') }}">Réinitialiser</a>
+            <button class="btn btn-primary" type="submit">{{ t("Filtrer") }}</button>
+            <a class="btn btn-secondary" href="{{ url_for('main.index') }}">{{ t("Réinitialiser") }}</a>
         </div>
     </form>
 
@@ -67,23 +67,23 @@
         <table class="table">
             <thead>
                 <tr>
-                    <th>Référence</th>
-                    <th>Projet</th>
-                    <th>Statut</th>
-                    <th>Priorité</th>
-                    <th>Progression</th>
+                    <th scope="col">{{ t("Référence") }}</th>
+                    <th scope="col">{{ t("Projet") }}</th>
+                    <th scope="col">{{ t("Statut") }}</th>
+                    <th scope="col">{{ t("Priorité") }}</th>
+                    <th scope="col">{{ t("Progression") }}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for projet in projets_filtres %}
                 <tr>
-                    <td class="mono" data-label="Référence">
+                    <td class="mono" data-label="{{ t('Référence') }}">
                         <a class="table-link" href="{{ url_for('projets.detail', projet_id=projet.id) }}">{{ projet.reference }}</a>
                     </td>
-                    <td data-label="Projet">{{ projet.nom }}</td>
-                    <td data-label="Statut">{{ badge(projet.status_label, projet_statut_variants.get(projet.statut, "neutral")) }}</td>
-                    <td data-label="Priorité">{{ badge(projet.priority_label, priority_variants.get(projet.priorite, "neutral")) }}</td>
-                    <td data-label="Progression">
+                    <td data-label="{{ t('Projet') }}">{{ projet.nom }}</td>
+                    <td data-label="{{ t('Statut') }}">{{ badge(projet.status_label, projet_statut_variants.get(projet.statut, "neutral")) }}</td>
+                    <td data-label="{{ t('Priorité') }}">{{ badge(projet.priority_label, priority_variants.get(projet.priorite, "neutral")) }}</td>
+                    <td data-label="{{ t('Progression') }}">
                         <div class="table-progression">
                             <div class="progression-barre">
                                 <div class="progression-remplissage" style="width: {{ projet.progression }}%"></div>
@@ -98,7 +98,7 @@
     </div>
     {% else %}
     <div class="empty-state">
-        <p>Aucun projet ne correspond aux filtres.</p>
+        <p>{{ t("Aucun projet ne correspond aux filtres.") }}</p>
     </div>
     {% endif %}
     {% endcall %}
@@ -109,31 +109,31 @@
         <table class="table">
             <thead>
                 <tr>
-                    <th>Référence</th>
-                    <th>Titre</th>
-                    <th>Demandeur</th>
-                    <th>Statut</th>
-                    <th>Mise à jour</th>
+                    <th scope="col">{{ t("Référence") }}</th>
+                    <th scope="col">{{ t("Titre") }}</th>
+                    <th scope="col">{{ t("Demandeur") }}</th>
+                    <th scope="col">{{ t("Statut") }}</th>
+                    <th scope="col">{{ t("Mise à jour") }}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for demande in demandes_a_traiter %}
                 <tr>
-                    <td class="mono" data-label="Référence">
+                    <td class="mono" data-label="{{ t('Référence') }}">
                         <a class="table-link" href="{{ url_for('demandes.detail', demande_id=demande.id) }}">{{ demande.reference }}</a>
                     </td>
-                    <td data-label="Titre">{{ demande.titre }}</td>
-                    <td data-label="Demandeur">{{ demande.demandeur.nom }}</td>
-                    <td data-label="Statut">{{ badge(demande.status_label, status_variants.get(demande.statut, "neutral")) }}</td>
-                    <td class="text-muted" data-label="Mise à jour">{{ demande.updated_at.strftime("%d/%m/%Y") }}</td>
+                    <td data-label="{{ t('Titre') }}">{{ demande.titre }}</td>
+                    <td data-label="{{ t('Demandeur') }}">{{ demande.demandeur.nom }}</td>
+                    <td data-label="{{ t('Statut') }}">{{ badge(demande.status_label, status_variants.get(demande.statut, "neutral")) }}</td>
+                    <td class="text-muted" data-label="{{ t('Mise à jour') }}">{{ demande.updated_at.strftime("%d/%m/%Y") }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-    <a class="link-more" href="{{ url_for('demandes.liste') }}">Voir toutes les demandes</a>
+    <a class="link-more" href="{{ url_for('demandes.liste') }}">{{ t("Voir toutes les demandes") }}</a>
     {% else %}
-    <p class="text-muted">Aucune demande en attente de traitement.</p>
+    <p class="text-muted">{{ t("Aucune demande en attente de traitement.") }}</p>
     {% endif %}
     {% endcall %}
 </div>
@@ -147,15 +147,15 @@
             <div>
                 <a class="table-link" href="{{ url_for('projets.detail', projet_id=tache.projet_id) }}#tache-{{ tache.id }}">{{ tache.titre }}</a>
                 <p class="activity-meta">
-                    {{ tache.projet.reference }} · {{ tache.assigne.nom if tache.assigne else "Non assignée" }}
+                    {{ tache.projet.reference }} · {{ tache.assigne.nom if tache.assigne else t("Non assignée") }}
                 </p>
             </div>
-            <span class="text-muted">Échéance {{ tache.date_limite.strftime("%d/%m/%Y") }}</span>
+            <span class="text-muted">{{ t("Échéance {date}", date=tache.date_limite.strftime("%d/%m/%Y")) }}</span>
         </li>
         {% endfor %}
     </ul>
     {% else %}
-    <p class="text-muted">Aucune tâche en retard.</p>
+    <p class="text-muted">{{ t("Aucune tâche en retard.") }}</p>
     {% endif %}
     {% endcall %}
 
@@ -175,7 +175,7 @@
         {% endfor %}
     </ul>
     {% else %}
-    <p class="text-muted">Aucun livrable en attente de validation.</p>
+    <p class="text-muted">{{ t("Aucun livrable en attente de validation.") }}</p>
     {% endif %}
     {% endcall %}
 
@@ -187,17 +187,17 @@
             <div>
                 <a class="table-link" href="{{ url_for('recherche.taches', assigne=element.developpeur.id) }}">{{ element.developpeur.nom }}</a>
                 <p class="activity-meta">
-                    {{ element.actives }} tâche(s) active(s)
-                    {% if element.retard %} · {{ element.retard }} en retard{% endif %}
-                    {% if element.bloquees %} · {{ element.bloquees }} bloquée(s){% endif %}
+                    {{ count_label(element.actives, "tâche active", "tâches actives") }}
+                    {% if element.retard %} · {{ t("{count} en retard", count=element.retard) }}{% endif %}
+                    {% if element.bloquees %} · {{ t("{count} bloquée(s)", count=element.bloquees) }}{% endif %}
                 </p>
             </div>
-            {{ badge(element.actives ~ " active(s)", "info" if element.actives else "neutral") }}
+            {{ badge(t("{count} active(s)", count=element.actives), "info" if element.actives else "neutral") }}
         </li>
         {% endfor %}
     </ul>
     {% else %}
-    <p class="text-muted">Aucun développeur enregistré.</p>
+    <p class="text-muted">{{ t("Aucun développeur enregistré.") }}</p>
     {% endif %}
     {% endcall %}
 </div>
@@ -208,14 +208,14 @@
     {% for entree in evenements %}
     <li class="timeline-item">
         <div class="timeline-head">
-            <strong>{{ entree.action_label }}</strong>
-            <span class="timeline-meta">{{ entree.user.nom }} — {{ entree.created_at.strftime("%d/%m/%Y à %H:%M") }}</span>
+            <strong>{{ t(entree.action_label) }}</strong>
+            <span class="timeline-meta">{{ entree.user.nom }} — {{ format_datetime(entree.created_at) }}</span>
         </div>
         <p class="timeline-commentaire">
             {% if entree.projet_id %}
-            <a class="table-link" href="{{ url_for('projets.detail', projet_id=entree.projet_id) }}">{{ entree.projet.reference if entree.projet else "Projet" }}</a>
+            <a class="table-link" href="{{ url_for('projets.detail', projet_id=entree.projet_id) }}">{{ entree.projet.reference if entree.projet else t("Projet") }}</a>
             {% elif entree.demande_id %}
-            <a class="table-link" href="{{ url_for('demandes.detail', demande_id=entree.demande_id) }}">{{ entree.demande.reference if entree.demande else "Demande" }}</a>
+            <a class="table-link" href="{{ url_for('demandes.detail', demande_id=entree.demande_id) }}">{{ entree.demande.reference if entree.demande else t("Demande") }}</a>
             {% endif %}
             {% if entree.commentaire %}— {{ entree.commentaire }}{% endif %}
         </p>
@@ -223,6 +223,6 @@
     {% endfor %}
 </ol>
 {% else %}
-<p class="text-muted">Aucun événement enregistré.</p>
+<p class="text-muted">{{ t("Aucun événement enregistré.") }}</p>
 {% endif %}
 {% endcall %}

@@ -5,28 +5,33 @@ from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
+from app.i18n import translate
 
 USERNAME_INVALIDE = re.compile(r"[^a-z0-9._-]+")
 
 
+def _libelle(labels, code):
+    return translate(labels.get(code, code))
+
+
 class Role:
     DEMANDEUR = "DEMANDEUR"
-    RESPONSABLE_IT = "RESPONSABLE_IT"
     DEVELOPPEUR = "DEVELOPPEUR"
+    # Alias historique utilisé par le connecteur Active Directory.
+    DEVELOPER = DEVELOPPEUR
     ADMIN = "ADMIN"
 
-    CHOICES = (DEMANDEUR, RESPONSABLE_IT, DEVELOPPEUR, ADMIN)
+    CHOICES = (DEMANDEUR, DEVELOPPEUR, ADMIN)
 
     LABELS = {
         DEMANDEUR: "Demandeur",
-        RESPONSABLE_IT: "Responsable IT",
         DEVELOPPEUR: "Développeur",
         ADMIN: "Administrateur",
     }
 
     @classmethod
     def choices(cls):
-        return [(value, cls.LABELS[value]) for value in cls.CHOICES]
+        return [(value, _libelle(cls.LABELS, value)) for value in cls.CHOICES]
 
 
 class User(UserMixin, db.Model):
@@ -40,8 +45,17 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(30), nullable=False, default=Role.DEMANDEUR)
     actif = db.Column(db.Boolean, nullable=False, default=True, index=True)
     derniere_connexion = db.Column(db.DateTime, nullable=True)
+    auth_source = db.Column(
+        db.String(20), nullable=False, default="LOCAL", server_default="LOCAL", index=True
+    )
+    ad_dn = db.Column(db.String(512), nullable=True, unique=True, index=True)
+    ad_sam_account_name = db.Column(db.String(100), nullable=True, unique=True, index=True)
+    ad_object_sid = db.Column(db.String(255), nullable=True)
+    ad_last_synced_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
+    AUTH_SOURCE_LOCAL = "LOCAL"
+    AUTH_SOURCE_AD = "AD"
     @property
     def is_active(self):
         return bool(self.actif)
@@ -72,13 +86,39 @@ class User(UserMixin, db.Model):
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
+        self.auth_source = self.AUTH_SOURCE_LOCAL
+
+    def set_unusable_password(self):
+        self.password_hash = "!"
 
     def check_password(self, password):
+        if self.is_ad or not self.password_hash or self.password_hash.startswith("!"):
+            return False
         return check_password_hash(self.password_hash, password)
 
     @property
+    def is_ad(self):
+        return self.auth_source == self.AUTH_SOURCE_AD
+
+    @classmethod
+    def get_by_ad_dn(cls, dn):
+        if not dn:
+            return None
+        return db.session.execute(
+            db.select(cls).filter_by(ad_dn=dn)
+        ).scalar_one_or_none()
+
+    @classmethod
+    def get_by_ad_sam(cls, sam):
+        if not sam:
+            return None
+        return db.session.execute(
+            db.select(cls).filter_by(ad_sam_account_name=sam)
+        ).scalar_one_or_none()
+
+    @property
     def role_label(self):
-        return Role.LABELS.get(self.role, self.role)
+        return _libelle(Role.LABELS, self.role)
 
     @property
     def initials(self):
@@ -141,7 +181,7 @@ class RequestType:
 
     @classmethod
     def choices(cls):
-        return [(value, cls.LABELS[value]) for value in cls.ALL]
+        return [(value, _libelle(cls.LABELS, value)) for value in cls.ALL]
 
 
 class Priority:
@@ -168,7 +208,7 @@ class Priority:
 
     @classmethod
     def choices(cls):
-        return [(value, cls.LABELS[value]) for value in cls.ALL]
+        return [(value, _libelle(cls.LABELS, value)) for value in cls.ALL]
 
 
 class Status:
@@ -210,7 +250,7 @@ class Status:
 
     @classmethod
     def choices(cls):
-        return [(value, cls.LABELS[value]) for value in cls.ALL]
+        return [(value, _libelle(cls.LABELS, value)) for value in cls.ALL]
 
 
 TRANSITIONS = {
@@ -247,7 +287,7 @@ class DevelopmentRequest(db.Model):
     @classmethod
     def visible_for(cls, user):
         query = db.select(cls)
-        if user.role in (Role.RESPONSABLE_IT, Role.ADMIN):
+        if user.role == Role.ADMIN:
             return query.where(
                 db.or_(cls.statut != Status.BROUILLON, cls.demandeur_id == user.id)
             )
@@ -264,256 +304,20 @@ class DevelopmentRequest(db.Model):
         )
 
     @property
-    def resume_confirme(self):
-        for resume in self.resumes_besoin:
-            if resume.is_confirmed:
-                return resume
-        return None
-
-    @property
-    def manques_approbation(self):
-        manques = []
-        if self.resume_confirme is None:
-            manques.append("le résumé du besoin confirmé par le demandeur est requis")
-        if self.cahier is None:
-            manques.append("le cahier des charges est requis")
-        elif not self.cahier.is_confirmed:
-            manques.append("le cahier des charges doit être confirmé par le demandeur")
-        return manques
-
-    @property
     def type_label(self):
-        return RequestType.LABELS.get(self.type_demande, self.type_demande)
+        return _libelle(RequestType.LABELS, self.type_demande)
 
     @property
     def priority_label(self):
-        return Priority.LABELS.get(self.priorite, self.priorite)
+        return _libelle(Priority.LABELS, self.priorite)
 
     @property
     def status_label(self):
-        return Status.LABELS.get(self.statut, self.statut)
+        return _libelle(Status.LABELS, self.statut)
 
     @property
     def demandeur_status_label(self):
-        return Status.DEMANDEUR_LABELS.get(self.statut, self.statut)
-
-
-class ChatRole:
-    USER = "user"
-    ASSISTANT = "assistant"
-
-
-class ChatConversation(db.Model):
-    __tablename__ = "chat_conversations"
-
-    id = db.Column(db.Integer, primary_key=True)
-    titre = db.Column(db.String(150), nullable=False, default="Nouvelle conversation")
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
-    demande_id = db.Column(db.Integer, db.ForeignKey("development_requests.id"), nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.now, onupdate=datetime.now)
-
-    user = db.relationship("User", backref="conversations")
-    demande = db.relationship("DevelopmentRequest", backref="conversations")
-    messages = db.relationship(
-        "ChatMessage",
-        backref="conversation",
-        cascade="all, delete-orphan",
-        order_by="ChatMessage.id",
-    )
-
-    def add_message(self, role, contenu):
-        message = ChatMessage(conversation_id=self.id, role=role, contenu=contenu)
-        db.session.add(message)
-        self.updated_at = datetime.now()
-        db.session.flush()
-        return message
-
-    def prompt_messages(self, system_prompt, limite=20):
-        historique = self.messages[-limite:]
-        messages = [{"role": "system", "content": system_prompt}]
-        messages += [{"role": m.role, "content": m.contenu} for m in historique]
-        return messages
-
-
-class ChatMessage(db.Model):
-    __tablename__ = "chat_messages"
-
-    id = db.Column(db.Integer, primary_key=True)
-    conversation_id = db.Column(
-        db.Integer, db.ForeignKey("chat_conversations.id"), nullable=False, index=True
-    )
-    role = db.Column(db.String(20), nullable=False)
-    contenu = db.Column(db.Text, nullable=False)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
-
-
-class ResumeStatut:
-    GENERE = "GENERE"
-    CONFIRME = "CONFIRME"
-
-    LABELS = {
-        GENERE: "Généré (à relire)",
-        CONFIRME: "Confirmé",
-    }
-
-    BADGE_VARIANTS = {
-        GENERE: "info",
-        CONFIRME: "success",
-    }
-
-
-class BesoinResume(db.Model):
-    __tablename__ = "besoin_resumes"
-
-    id = db.Column(db.Integer, primary_key=True)
-    conversation_id = db.Column(
-        db.Integer, db.ForeignKey("chat_conversations.id"), nullable=False, unique=True
-    )
-    demande_id = db.Column(db.Integer, db.ForeignKey("development_requests.id"), nullable=True)
-    contenu = db.Column(db.Text, nullable=False)
-    statut = db.Column(db.String(20), nullable=False, default=ResumeStatut.GENERE)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.now, onupdate=datetime.now)
-    confirmed_at = db.Column(db.DateTime, nullable=True)
-
-    conversation = db.relationship(
-        "ChatConversation",
-        backref=db.backref("resume", uselist=False, cascade="all, delete-orphan"),
-    )
-    demande = db.relationship("DevelopmentRequest", backref="resumes_besoin")
-
-    @property
-    def is_confirmed(self):
-        return self.statut == ResumeStatut.CONFIRME
-
-    @property
-    def statut_label(self):
-        return ResumeStatut.LABELS.get(self.statut, self.statut)
-
-
-SECTION_DEFINITIONS = (
-    ("contexte", "Contexte et problématique"),
-    ("objectifs", "Objectifs du projet"),
-    ("utilisateurs", "Utilisateurs et rôles"),
-    ("perimetre", "Périmètre fonctionnel"),
-    ("fonctionnalites", "Fonctionnalités détaillées"),
-    ("user_stories", "User stories et critères d'acceptation"),
-    ("regles_metier", "Règles métier"),
-    ("exigences", "Exigences non fonctionnelles"),
-    ("contraintes", "Contraintes et hypothèses"),
-    ("planning", "Planning prévisionnel"),
-    ("livrables", "Livrables attendus"),
-    ("validation", "Modalités de validation"),
-)
-
-SECTION_TITRES = dict(SECTION_DEFINITIONS)
-
-
-class CahierStatut:
-    BROUILLON = "BROUILLON"
-    CONFIRME = "CONFIRME"
-
-    LABELS = {
-        BROUILLON: "Brouillon",
-        CONFIRME: "Confirmé",
-    }
-
-    BADGE_VARIANTS = {
-        BROUILLON: "neutral",
-        CONFIRME: "success",
-    }
-
-
-class CahierCharges(db.Model):
-    __tablename__ = "cahiers_charges"
-
-    id = db.Column(db.Integer, primary_key=True)
-    demande_id = db.Column(
-        db.Integer, db.ForeignKey("development_requests.id"), nullable=False, unique=True
-    )
-    resume_id = db.Column(db.Integer, db.ForeignKey("besoin_resumes.id"), nullable=False)
-    auteur_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    statut = db.Column(db.String(20), nullable=False, default=CahierStatut.BROUILLON)
-    numero_version = db.Column(db.Integer, nullable=False, default=0)
-    confirme_par_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
-    confirmed_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.now, onupdate=datetime.now)
-
-    demande = db.relationship(
-        "DevelopmentRequest", backref=db.backref("cahier", uselist=False)
-    )
-    resume = db.relationship(
-        "BesoinResume", backref=db.backref("cahiers", cascade="all, delete-orphan")
-    )
-    auteur = db.relationship("User", foreign_keys=[auteur_id])
-    confirme_par = db.relationship("User", foreign_keys=[confirme_par_id])
-    sections = db.relationship(
-        "CahierSection",
-        backref="cahier",
-        order_by="CahierSection.position",
-        cascade="all, delete-orphan",
-    )
-    versions = db.relationship(
-        "CahierVersion",
-        backref="cahier",
-        order_by="CahierVersion.numero.desc()",
-        cascade="all, delete-orphan",
-    )
-
-    @property
-    def is_confirmed(self):
-        return self.statut == CahierStatut.CONFIRME
-
-    @property
-    def statut_label(self):
-        return CahierStatut.LABELS.get(self.statut, self.statut)
-
-    @property
-    def est_vide(self):
-        return all(not (section.contenu or "").strip() for section in self.sections)
-
-    @property
-    def version_label(self):
-        if self.numero_version:
-            return f"Version {self.numero_version}"
-        return "Aucune version confirmée"
-
-    def section(self, code):
-        for section in self.sections:
-            if section.code == code:
-                return section
-        return None
-
-
-class CahierSection(db.Model):
-    __tablename__ = "cahier_sections"
-    __table_args__ = (db.UniqueConstraint("cahier_id", "code"),)
-
-    id = db.Column(db.Integer, primary_key=True)
-    cahier_id = db.Column(
-        db.Integer, db.ForeignKey("cahiers_charges.id"), nullable=False, index=True
-    )
-    code = db.Column(db.String(40), nullable=False)
-    titre = db.Column(db.String(150), nullable=False)
-    contenu = db.Column(db.Text, nullable=False, default="")
-    position = db.Column(db.Integer, nullable=False, default=0)
-
-
-class CahierVersion(db.Model):
-    __tablename__ = "cahier_versions"
-
-    id = db.Column(db.Integer, primary_key=True)
-    cahier_id = db.Column(
-        db.Integer, db.ForeignKey("cahiers_charges.id"), nullable=False, index=True
-    )
-    numero = db.Column(db.Integer, nullable=False)
-    contenu = db.Column(db.Text, nullable=False)
-    auteur_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
-
-    auteur = db.relationship("User", foreign_keys=[auteur_id])
+        return _libelle(Status.DEMANDEUR_LABELS, self.statut)
 
 
 class ProjetStatus:
@@ -565,7 +369,7 @@ class ProjetStatus:
 
     @classmethod
     def choices(cls):
-        return [(value, cls.LABELS[value]) for value in cls.ALL]
+        return [(value, _libelle(cls.LABELS, value)) for value in cls.ALL]
 
 
 TRANSITIONS_PROJET = {
@@ -639,7 +443,7 @@ class TacheStatut:
 
     @classmethod
     def choices(cls):
-        return [(value, cls.LABELS[value]) for value in cls.ALL]
+        return [(value, _libelle(cls.LABELS, value)) for value in cls.ALL]
 
 
 class TachePriority:
@@ -663,7 +467,7 @@ class TachePriority:
 
     @classmethod
     def choices(cls):
-        return [(value, cls.LABELS[value]) for value in cls.ALL]
+        return [(value, _libelle(cls.LABELS, value)) for value in cls.ALL]
 
 
 projet_membres = db.Table(
@@ -705,7 +509,7 @@ class Projet(db.Model):
     @classmethod
     def visible_pour(cls, user):
         query = db.select(cls)
-        if user.role in (Role.RESPONSABLE_IT, Role.ADMIN):
+        if user.role == Role.ADMIN:
             return query
         if user.role == Role.DEMANDEUR:
             return query.join(DevelopmentRequest).where(
@@ -720,7 +524,7 @@ class Projet(db.Model):
             self.reference = f"PRJ-{self.id:04d}"
 
     def peut_etre_vu_par(self, user):
-        if user.role in (Role.RESPONSABLE_IT, Role.ADMIN):
+        if user.role == Role.ADMIN:
             return True
         if user.role == Role.DEMANDEUR:
             return self.demande.demandeur_id == user.id
@@ -730,11 +534,11 @@ class Projet(db.Model):
 
     @property
     def status_label(self):
-        return ProjetStatus.LABELS.get(self.statut, self.statut)
+        return _libelle(ProjetStatus.LABELS, self.statut)
 
     @property
     def priority_label(self):
-        return Priority.LABELS.get(self.priorite, self.priorite)
+        return _libelle(Priority.LABELS, self.priorite)
 
     @property
     def transitions_possibles(self):
@@ -827,19 +631,19 @@ class Tache(db.Model):
 
     @property
     def statut_label(self):
-        return TacheStatut.LABELS.get(self.statut, self.statut)
+        return _libelle(TacheStatut.LABELS, self.statut)
 
     @property
     def priority_label(self):
-        return TachePriority.LABELS.get(self.priorite, self.priorite)
+        return _libelle(TachePriority.LABELS, self.priorite)
 
     def peut_changer_statut(self, user):
-        if user.role == Role.RESPONSABLE_IT:
+        if user.role == Role.ADMIN:
             return True
         return user.role == Role.DEVELOPPEUR and self.assigne_id == user.id
 
     def peut_commenter(self, user):
-        if user.role == Role.RESPONSABLE_IT:
+        if user.role == Role.ADMIN:
             return True
         return user.role == Role.DEVELOPPEUR and self.projet.peut_etre_vu_par(user)
 
@@ -937,7 +741,7 @@ class Livrable(db.Model):
 
     @property
     def statut_label(self):
-        return LivrableStatut.LABELS.get(self.statut, self.statut)
+        return _libelle(LivrableStatut.LABELS, self.statut)
 
     @property
     def nombre_versions(self):
@@ -990,7 +794,7 @@ class LivrableVersion(db.Model):
 
     @property
     def statut_label(self):
-        return LivrableStatut.LABELS.get(self.statut, self.statut)
+        return _libelle(LivrableStatut.LABELS, self.statut)
 
     @property
     def fichier_extension(self):
@@ -1094,7 +898,7 @@ class AuditAction:
         BLOCAGE_SIGNALE: "Blocage signalé sur la tâche",
         BLOCAGE_RESOLU: "Blocage résolu",
         LIVRABLE_SOUMIS: "Livrable soumis",
-        LIVRABLE_ACCEPTE: "Livrable accepté par le Responsable IT",
+        LIVRABLE_ACCEPTE: "Livrable accepté par l'administrateur",
         LIVRABLE_A_CORRIGER: "Corrections demandées sur le livrable",
         LIVRABLE_VALIDE_DEMANDEUR: "Livraison validée par le demandeur",
         CLOTURE_PROJET: "Clôture du projet",
@@ -1136,26 +940,32 @@ class AuditLog(db.Model):
 
     @property
     def action_label(self):
-        return AuditAction.LABELS.get(self.action, self.action)
+        return _libelle(AuditAction.LABELS, self.action)
 
     @property
     def ancien_label(self):
         if not self.ancien_statut:
             return None
-        return (
-            Status.LABELS.get(self.ancien_statut)
-            or ProjetStatus.LABELS.get(self.ancien_statut)
-            or TacheStatut.LABELS.get(self.ancien_statut, self.ancien_statut)
+        return _libelle(
+            Status.LABELS
+            if self.ancien_statut in Status.LABELS
+            else ProjetStatus.LABELS
+            if self.ancien_statut in ProjetStatus.LABELS
+            else TacheStatut.LABELS,
+            self.ancien_statut,
         )
 
     @property
     def nouveau_label(self):
         if not self.nouveau_statut:
             return None
-        return (
-            Status.LABELS.get(self.nouveau_statut)
-            or ProjetStatus.LABELS.get(self.nouveau_statut)
-            or TacheStatut.LABELS.get(self.nouveau_statut, self.nouveau_statut)
+        return _libelle(
+            Status.LABELS
+            if self.nouveau_statut in Status.LABELS
+            else ProjetStatus.LABELS
+            if self.nouveau_statut in ProjetStatus.LABELS
+            else TacheStatut.LABELS,
+            self.nouveau_statut,
         )
 
 
@@ -1208,7 +1018,7 @@ class AdminAuditLog(db.Model):
 
     @property
     def action_label(self):
-        return AdminAuditAction.LABELS.get(self.action, self.action)
+        return _libelle(AdminAuditAction.LABELS, self.action)
 
     @property
     def action_variant(self):

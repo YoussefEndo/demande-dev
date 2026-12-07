@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge, pagination_nav %}
 
-{% block title %}Projets - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Projets") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 {% set est_demandeur = current_user.role == "DEMANDEUR" %}
@@ -9,41 +9,41 @@
 
 <div class="page-header">
     <div>
-        <h1>{{ "Mes projets" if est_demandeur else "Projets" }}</h1>
-        <p class="page-subtitle">{{ pagination.total }} projet(s) au total.</p>
+        <h1>{{ t("Mes projets") if est_demandeur else t("Projets") }}</h1>
+        <p class="page-subtitle">{{ count_label_compat(pagination.total, "projet(s) au total", "project in total", "projects in total") }}.</p>
     </div>
 </div>
 
 {% if not est_demandeur %}
 <section class="card filters-card">
     <form method="get" class="filters">
-        <input class="form-input filters-search" type="search" name="q" value="{{ filtre_q }}" placeholder="Rechercher (nom, référence, description)">
+        <input class="form-input filters-search" type="search" name="q" value="{{ filtre_q }}" placeholder="{{ t('Rechercher (nom, référence, description)') }}">
         <select class="form-input" name="statut">
-            <option value="">Tous les statuts</option>
+            <option value="">{{ t("Tous les statuts") }}</option>
             {% for value, label in statut_choices %}
-            <option value="{{ value }}"{{ " selected" if filtre_statut == value }}>{{ label }}</option>
+            <option value="{{ value }}"{{ " selected" if filtre_statut == value }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
         <select class="form-input" name="priorite">
-            <option value="">Toutes les priorités</option>
+            <option value="">{{ t("Toutes les priorités") }}</option>
             {% for value, label in priority_choices %}
-            <option value="{{ value }}"{{ " selected" if filtre_priorite == value }}>{{ label }}</option>
+            <option value="{{ value }}"{{ " selected" if filtre_priorite == value }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
         <select class="form-input" name="developpeur">
-            <option value="">Tous les développeurs</option>
+            <option value="">{{ t("Tous les développeurs") }}</option>
             {% for dev in developpeur_choices %}
             <option value="{{ dev.id }}"{{ " selected" if filtre_developpeur == dev.id }}>{{ dev.nom }}</option>
             {% endfor %}
         </select>
         <select class="form-input" name="periode">
-            <option value="">Toutes les périodes</option>
+            <option value="">{{ t("Toutes les périodes") }}</option>
             {% for value, label in periode_choices %}
-            <option value="{{ value }}"{{ " selected" if filtre_periode == value }}>{{ label }}</option>
+            <option value="{{ value }}"{{ " selected" if filtre_periode == value }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
-        <button class="btn btn-secondary" type="submit">Filtrer</button>
-        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">Réinitialiser</a>
+        <button class="btn btn-secondary" type="submit">{{ t("Filtrer") }}</button>
+        <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">{{ t("Réinitialiser") }}</a>
     </form>
 </section>
 {% endif %}
@@ -56,20 +56,20 @@
                 <thead>
                     <tr>
                         {% if est_demandeur %}
-                        <th>Projet</th>
-                        <th>Statut</th>
-                        <th>Avancement</th>
-                        <th>Dernière mise à jour</th>
+                        <th scope="col">{{ t("Projet") }}</th>
+                        <th scope="col">{{ t("Statut") }}</th>
+                        <th scope="col">{{ t("Avancement") }}</th>
+                        <th scope="col">{{ t("Dernière mise à jour") }}</th>
                         {% else %}
-                        <th>Référence</th>
-                        <th>Nom</th>
-                        <th>Demande</th>
-                        <th>Statut</th>
-                        <th>Priorité</th>
-                        <th>Responsable IT</th>
-                        <th>Équipe</th>
-                        <th>Avancement</th>
-                        <th>Dernière mise à jour</th>
+                        <th scope="col">{{ t("Référence") }}</th>
+                        <th scope="col">{{ t("Nom") }}</th>
+                        <th scope="col">{{ t("Demande") }}</th>
+                        <th scope="col">{{ t("Statut") }}</th>
+                        <th scope="col">{{ t("Priorité") }}</th>
+                        <th scope="col">{{ t("Responsable du projet") }}</th>
+                        <th scope="col">{{ t("Équipe") }}</th>
+                        <th scope="col">{{ t("Avancement") }}</th>
+                        <th scope="col">{{ t("Dernière mise à jour") }}</th>
                         {% endif %}
                     </tr>
                 </thead>
@@ -77,25 +77,25 @@
                     {% for p in projets %}
                     <tr>
                         {% if est_demandeur %}
-                        <td data-label="Projet">
+                        <td data-label="{{ t('Projet') }}">
                             <a class="table-link" href="{{ url_for('projets.detail', projet_id=p.id) }}">{{ p.nom }}</a>
                             <p class="activity-meta mono">{{ p.reference }}</p>
                         </td>
-                        <td data-label="Statut">{{ badge(p.status_label, statut_variants.get(p.statut, "neutral")) }}</td>
-                        <td data-label="Avancement">{{ p.progression }} %</td>
-                        <td class="text-muted" data-label="Dernière mise à jour">{{ p.updated_at.strftime("%d/%m/%Y") }}</td>
+                        <td data-label="{{ t('Statut') }}">{{ badge(p.status_label, statut_variants.get(p.statut, "neutral")) }}</td>
+                        <td data-label="{{ t('Avancement') }}">{{ p.progression }} %</td>
+                        <td class="text-muted" data-label="{{ t('Dernière mise à jour') }}">{{ p.updated_at.strftime("%d/%m/%Y") }}</td>
                         {% else %}
-                        <td class="mono" data-label="Référence">
+                        <td class="mono" data-label="{{ t('Référence') }}">
                             <a class="table-link" href="{{ url_for('projets.detail', projet_id=p.id) }}">{{ p.reference }}</a>
                         </td>
-                        <td data-label="Nom">{{ p.nom }}</td>
-                        <td class="mono" data-label="Demande">{{ p.demande.reference }}</td>
-                        <td data-label="Statut">{{ badge(p.status_label, statut_variants.get(p.statut, "neutral")) }}</td>
-                        <td data-label="Priorité">{{ badge(p.priority_label, priority_variants.get(p.priorite, "neutral")) }}</td>
-                        <td data-label="Responsable IT">{{ p.responsable.nom }}</td>
-                        <td data-label="Équipe">{{ p.equipe|length }} développeur(s)</td>
-                        <td data-label="Avancement">{{ p.progression }} %</td>
-                        <td class="text-muted" data-label="Dernière mise à jour">{{ p.updated_at.strftime("%d/%m/%Y") }}</td>
+                        <td data-label="{{ t('Nom') }}">{{ p.nom }}</td>
+                        <td class="mono" data-label="{{ t('Demande') }}">{{ p.demande.reference }}</td>
+                        <td data-label="{{ t('Statut') }}">{{ badge(p.status_label, statut_variants.get(p.statut, "neutral")) }}</td>
+                        <td data-label="{{ t('Priorité') }}">{{ badge(p.priority_label, priority_variants.get(p.priorite, "neutral")) }}</td>
+                        <td data-label="{{ t('Responsable du projet') }}">{{ p.responsable.nom }}</td>
+                        <td data-label="{{ t('Équipe') }}">{{ count_label(p.equipe|length, "développeur", "développeurs") }}</td>
+                        <td data-label="{{ t('Avancement') }}">{{ p.progression }} %</td>
+                        <td class="text-muted" data-label="{{ t('Dernière mise à jour') }}">{{ p.updated_at.strftime("%d/%m/%Y") }}</td>
                         {% endif %}
                     </tr>
                     {% endfor %}
@@ -109,14 +109,14 @@
 <section class="card">
     <div class="empty-state">
         {% if est_demandeur %}
-        <p>Vous n'avez pas encore de projet.</p>
-        <p class="text-muted">Vos projets apparaîtront ici après l'acceptation d'une demande.</p>
-        <a class="link-more" href="{{ url_for('demandes.liste') }}">Voir mes demandes</a>
+        <p>{{ t("Vous n'avez pas encore de projet.") }}</p>
+        <p class="text-muted">{{ t("Vos projets apparaîtront ici après l'acceptation d'une demande.") }}</p>
+        <a class="link-more" href="{{ url_for('demandes.liste') }}">{{ t("Voir mes demandes") }}</a>
         {% elif a_des_filtres %}
-        <p>Aucun projet ne correspond à ces filtres.</p>
-        <a class="link-more" href="{{ url_for('projets.liste') }}">Voir tous les projets</a>
+        <p>{{ t("Aucun projet ne correspond à ces filtres.") }}</p>
+        <a class="link-more" href="{{ url_for('projets.liste') }}">{{ t("Voir tous les projets") }}</a>
         {% else %}
-        <p>Aucun projet à afficher.</p>
+        <p>{{ t("Aucun projet à afficher.") }}</p>
         {% endif %}
     </div>
 </section>

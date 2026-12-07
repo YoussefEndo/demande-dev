@@ -9,7 +9,7 @@
 {% set est_admin = current_user.role == "ADMIN" %}
 <div class="page-header">
     <div>
-        <p class="page-kicker mono">{{ projet.reference }}</p>
+        <p class="page-kicker">{{ t("Détail du projet") }} · <span class="mono">{{ projet.reference }}</span></p>
         <h1>{{ projet.nom }}</h1>
         <div class="badges">
             {{ badge(projet.status_label, statut_variants.get(projet.statut, "neutral")) }}
@@ -95,11 +95,11 @@
         </div>
         <div>
             <dt>{{ t("Créé le") }}</dt>
-            <dd>{{ projet.created_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+            <dd>{{ format_datetime(projet.created_at) }}</dd>
         </div>
         <div>
             <dt>{{ t("Dernière modification") }}</dt>
-            <dd>{{ projet.updated_at.strftime("%d/%m/%Y à %H:%M") }}</dd>
+            <dd>{{ format_datetime(projet.updated_at) }}</dd>
         </div>
         <div>
             <dt>{{ t("Début prévu") }}</dt>
@@ -166,11 +166,11 @@
     <table class="table">
         <thead>
             <tr>
-                <th>{{ t("Livrable") }}</th>
-                <th>{{ t("Dernière version") }}</th>
-                <th>{{ t("Statut") }}</th>
-                <th>{{ t("Auteur") }}</th>
-                <th>{{ t("Dernière soumission") }}</th>
+                <th scope="col">{{ t("Livrable") }}</th>
+                <th scope="col">{{ t("Dernière version") }}</th>
+                <th scope="col">{{ t("Statut") }}</th>
+                <th scope="col">{{ t("Auteur") }}</th>
+                <th scope="col">{{ t("Dernière soumission") }}</th>
             </tr>
         </thead>
         <tbody>
@@ -194,7 +194,7 @@
                 </td>
                 <td data-label="{{ t("Auteur") }}">{{ livrable.auteur.nom }}</td>
                 <td class="text-muted" data-label="{{ t("Dernière soumission") }}">
-                    {% if version %}{{ version.created_at.strftime("%d/%m/%Y à %H:%M") }}{% else %}—{% endif %}
+                    {% if version %}{{ format_datetime(version.created_at) }}{% else %}—{% endif %}
                 </td>
             </tr>
             {% endfor %}
@@ -224,7 +224,6 @@
 {% endcall %}
 {% endif %}
 
-{% if not est_admin %}
 {% call card(t("Avancement du projet"), t("Calculé automatiquement à partir des tâches terminées.")) %}
 <div class="progression">
     <div class="progression-barre">
@@ -260,7 +259,7 @@
             <div class="tache-blocage">
                 <p>{{ badge(t("Bloquée"), "danger") }} {{ tache.blocage_motif }}</p>
                 {% if tache.bloque_le %}
-                <p class="text-muted">{{ t("Signalée le {date}", date=tache.bloque_le.strftime("%d/%m/%Y à %H:%M")) }}</p>
+                <p class="text-muted">{{ t("Signalée le {date}", date=format_datetime(tache.bloque_le)) }}</p>
                 {% endif %}
                 {% if tache.peut_resoudre_blocage(current_user) %}
                 <form action="{{ url_for('taches.resoudre_blocage', projet_id=projet.id, tache_id=tache.id) }}" method="post">
@@ -305,7 +304,7 @@
                 <div class="commentaire" id="commentaire-{{ commentaire.id }}">
                     <p class="commentaire-meta">
                         <strong>{{ commentaire.auteur.nom }}</strong>
-                        — {{ commentaire.created_at.strftime("%d/%m/%Y à %H:%M") }}
+                        — {{ format_datetime(commentaire.created_at) }}
                         {% if commentaire.interne %}{{ badge(t("Interne"), "warning") }}{% endif %}
                     </p>
                     <p class="commentaire-contenu">{{ commentaire.contenu }}</p>
@@ -334,7 +333,7 @@
                 </form>
                 {% endif %}
             </details>
-            {% if current_user.role == "DEVELOPPEUR" and tache.assigne_id == current_user.id %}
+            {% if est_admin or (current_user.role == "DEVELOPPEUR" and tache.assigne_id == current_user.id) %}
             <div class="tache-actions">
                 <a class="table-link" href="{{ url_for('taches.modifier', projet_id=projet.id, tache_id=tache.id) }}">{{ t("Modifier") }}</a>
                 <form action="{{ url_for('taches.supprimer', projet_id=projet.id, tache_id=tache.id) }}" method="post">
@@ -356,7 +355,6 @@
 {% endif %}
 {% endcall %}
 {% if est_demandeur %}</details>{% endif %}
-{% endif %}
 
 {% if projet.historique %}
 {% call card(t("Historique"), t("Traçabilité des actions réalisées sur ce projet.")) %}
@@ -365,7 +363,7 @@
     <li class="timeline-item">
         <div class="timeline-head">
             <strong>{{ entree.action_label }}</strong>
-            <span class="timeline-meta">{{ entree.user.nom }} — {{ entree.created_at.strftime("%d/%m/%Y à %H:%M") }}</span>
+            <span class="timeline-meta">{{ entree.user.nom }} — {{ format_datetime(entree.created_at) }}</span>
         </div>
         {% if entree.ancien_statut and entree.nouveau_statut and entree.ancien_statut != entree.nouveau_statut %}
         <p class="timeline-transition">

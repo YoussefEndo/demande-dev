@@ -35,7 +35,7 @@ def projet_en_base(app, projet_id):
                 db.select(Projet)
                 .options(
                     selectinload(Projet.equipe),
-                    selectinload(Projet.demande).selectinload(DevelopmentRequest.cahier),
+                    selectinload(Projet.demande),
                 )
                 .where(Projet.id == projet_id)
             )
@@ -118,7 +118,7 @@ class TestConversion:
             statut=Status.APPROUVEE,
             priorite=Priority.HAUTE,
         )
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         html = client.get(f"/projets/nouveau/{demande_id}").get_data(as_text=True)
@@ -136,7 +136,7 @@ class TestConversion:
             titre="Portail de suivi des livraisons",
             statut=Status.APPROUVEE,
         )
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = client.post(
@@ -169,7 +169,7 @@ class TestConversion:
     def test_creation_avec_dates_prevues(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         client.post(
@@ -192,7 +192,7 @@ class TestConversion:
     def test_audit_de_creation(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         client.post(
@@ -217,7 +217,7 @@ class TestConversion:
     def test_refus_demande_soumise(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.SOUMISE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_projet(
@@ -235,7 +235,7 @@ class TestConversion:
     def test_refus_demande_en_analyse(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.EN_ANALYSE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = client.get(f"/projets/nouveau/{demande_id}", follow_redirects=True)
@@ -244,7 +244,7 @@ class TestConversion:
     def test_refus_demande_refusee(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.REFUSEE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = client.get(f"/projets/nouveau/{demande_id}", follow_redirects=True)
@@ -253,7 +253,7 @@ class TestConversion:
     def test_refus_si_deja_convertie(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(app, demande_id, responsable_id)
         login("responsable@test.fr")
 
@@ -267,7 +267,7 @@ class TestConversion:
     def test_dates_inversees_refusees(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_projet(
@@ -287,7 +287,7 @@ class TestConversion:
     def test_nom_trop_court_refuse(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         response = post_projet(
@@ -303,15 +303,20 @@ class TestConversion:
     def test_brouillon_inaccessible_403(self, client, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.BROUILLON)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         assert client.get(f"/projets/nouveau/{demande_id}").status_code == 403
 
-    def test_creation_reservee_au_responsable(self, client, create_user, create_demande, login):
+    def test_creation_reservee_a_l_admin(self, client, create_user, create_demande, login):
+        admin_id = create_user(email="admin@test.fr", role=Role.ADMIN)
+        demande_id = create_demande(demandeur_id=admin_id, statut=Status.APPROUVEE)
+        login("admin@test.fr")
+        assert client.get(f"/projets/nouveau/{demande_id}").status_code == 200
+        deconnecter(client)
+
         for email, role in [
             ("demandeur@test.fr", Role.DEMANDEUR),
             ("dev@test.fr", Role.DEVELOPPEUR),
-            ("admin@test.fr", Role.ADMIN),
         ]:
             user_id = create_user(email=email, role=role)
             demande_id = create_demande(demandeur_id=user_id, statut=Status.APPROUVEE)
@@ -324,7 +329,7 @@ class TestLiaison:
     def test_lien_demande_projet(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(app, demande_id, responsable_id)
 
         with app.app_context():
@@ -334,54 +339,12 @@ class TestLiaison:
             assert demande.projet.id == projet_id
             assert projet.demande.id == demande_id
 
-    def test_cahier_lie_via_la_demande(self, client, app, create_user, create_demande, login):
-        from datetime import datetime
-
-        from app.models import BesoinResume, CahierCharges, CahierStatut, ResumeStatut
-
-        demandeur_id = create_user(email="demandeur@test.fr")
-        demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
-        projet_id = creer_projet(app, demande_id, responsable_id)
-
-        with app.app_context():
-            from app.models import ChatConversation
-
-            conversation = ChatConversation(user_id=demandeur_id, titre="Conversation")
-            db.session.add(conversation)
-            db.session.flush()
-            resume = BesoinResume(
-                conversation_id=conversation.id,
-                demande_id=demande_id,
-                contenu="Résumé.",
-                statut=ResumeStatut.CONFIRME,
-                confirmed_at=datetime.now(),
-            )
-            db.session.add(resume)
-            db.session.flush()
-            cahier = CahierCharges(
-                demande_id=demande_id,
-                resume_id=resume.id,
-                auteur_id=demandeur_id,
-                statut=CahierStatut.CONFIRME,
-                numero_version=1,
-            )
-            db.session.add(cahier)
-            db.session.commit()
-            cahier_id = cahier.id
-
-        login("responsable@test.fr")
-        html = client.get(f"/projets/{projet_id}").get_data(as_text=True)
-        assert f"/cahiers/{cahier_id}" in html
-        check_projet = projet_en_base(app, projet_id)
-        assert check_projet.demande.cahier.id == cahier_id
-
 
 class TestPermissions:
     def test_liste_responsable_voit_tout(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
         d2 = create_user(email="d2@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         creer_projet(app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id, nom="Projet A")
         creer_projet(app, create_demande(demandeur_id=d2, statut=Status.APPROUVEE), responsable_id, nom="Projet B")
         login("responsable@test.fr")
@@ -391,7 +354,7 @@ class TestPermissions:
 
     def test_liste_admin_voit_tout(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         creer_projet(app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id, nom="Projet A")
         create_user(email="admin@test.fr", role=Role.ADMIN)
         login("admin@test.fr")
@@ -402,7 +365,7 @@ class TestPermissions:
     def test_liste_demandeur_voit_seulement_ses_projets(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
         d2 = create_user(email="d2@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         creer_projet(app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id, nom="Projet de d1")
         creer_projet(app, create_demande(demandeur_id=d2, statut=Status.APPROUVEE), responsable_id, nom="Projet de d2")
         login("d1@test.fr")
@@ -413,7 +376,7 @@ class TestPermissions:
 
     def test_liste_developpeur_voit_ses_affectations(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         dev_id = create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
         projet_affecte = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id, nom="Projet affecté"
@@ -431,7 +394,7 @@ class TestPermissions:
     def test_detail_par_role(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
         d2 = create_user(email="d2@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         dev_affecte = create_user(email="dev1@test.fr", role=Role.DEVELOPPEUR)
         create_user(email="dev2@test.fr", role=Role.DEVELOPPEUR)
         create_user(email="admin@test.fr", role=Role.ADMIN)
@@ -459,7 +422,7 @@ class TestPermissions:
 
     def test_vues_demandeur_simplifiees(self, client, app, create_user, create_demande, login):
         demandeur_id = create_user(email="demandeur@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
         demande_id = create_demande(demandeur_id=demandeur_id, statut=Status.APPROUVEE)
         projet_id = creer_projet(
@@ -480,23 +443,26 @@ class TestPermissions:
         assert "Tableau Kanban" not in detail
         assert "Équipe de développement" not in detail
 
-    def test_modification_reservee_au_responsable(self, client, app, create_user, create_demande, login):
+    def test_modification_reservee_a_l_admin(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
         create_user(email="admin@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
         )
 
-        for email in ("d1@test.fr", "dev@test.fr", "admin@test.fr"):
+        for email in ("d1@test.fr", "dev@test.fr"):
             login(email)
             assert client.get(f"/projets/{projet_id}/modifier").status_code == 403
             deconnecter(client)
 
-    def test_statut_reserve_au_responsable(self, client, app, create_user, create_demande, login):
+        login("admin@test.fr")
+        assert client.get(f"/projets/{projet_id}/modifier").status_code == 200
+
+    def test_statut_reserve_a_l_admin(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         create_user(email="admin@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
@@ -507,7 +473,9 @@ class TestPermissions:
             f"/projets/{projet_id}/statut",
             data={"csrf_token": jeton_page(client, f"/projets/{projet_id}"), "statut": ProjetStatus.PLANIFIE},
         )
-        assert response.status_code == 403
+        assert response.status_code == 302
+        with app.app_context():
+            assert db.session.get(Projet, projet_id).statut == ProjetStatus.PLANIFIE
         deconnecter(client)
         login("d1@test.fr")
         response = client.post(
@@ -520,7 +488,7 @@ class TestPermissions:
 class TestEquipe:
     def test_affectation_developpeur(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         dev_id = create_user(email="dev@test.fr", nom="Karl Dev", role=Role.DEVELOPPEUR)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
@@ -549,7 +517,7 @@ class TestEquipe:
         self, client, app, create_user, create_demande, login
     ):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         autre_demandeur = create_user(email="d2@test.fr")
         admin_id = create_user(email="admin@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
@@ -572,7 +540,7 @@ class TestEquipe:
 
     def test_affectation_en_double_ignoree(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         dev_id = create_user(email="dev@test.fr", nom="Karl Dev", role=Role.DEVELOPPEUR)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
@@ -592,7 +560,7 @@ class TestEquipe:
 
     def test_retrait_developpeur(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         dev_id = create_user(email="dev@test.fr", nom="Karl Dev", role=Role.DEVELOPPEUR)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
@@ -613,7 +581,7 @@ class TestEquipe:
 
     def test_retrait_non_membre_refuse(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         dev_id = create_user(email="dev@test.fr", role=Role.DEVELOPPEUR)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
@@ -628,7 +596,7 @@ class TestEquipe:
 
     def test_affectation_id_invalide(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
         )
@@ -648,7 +616,7 @@ class TestEquipe:
 class TestStatuts:
     def test_transition_valide_et_audit(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
         )
@@ -670,7 +638,7 @@ class TestStatuts:
 
     def test_transition_invalide_bloquee(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
         )
@@ -688,7 +656,7 @@ class TestStatuts:
 
     def test_statut_inconnu_bloque(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
         )
@@ -705,7 +673,7 @@ class TestStatuts:
 
     def test_cloture_terminale(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app,
             create_demande(demandeur_id=d1, statut=Status.APPROUVEE),
@@ -727,7 +695,7 @@ class TestStatuts:
 
     def test_reprise_apres_pause(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
         )
@@ -748,7 +716,7 @@ class TestStatuts:
 class TestModification:
     def test_modifier_projet(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
         )
@@ -774,7 +742,7 @@ class TestModification:
 
     def test_dates_inversees_refusees_modification(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
         )
@@ -797,7 +765,7 @@ class TestModification:
 class TestHistoriqueAudit:
     def test_historique_projet_affiche_les_actions(self, client, app, create_user, create_demande, login):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         dev_id = create_user(email="dev@test.fr", nom="Karl Dev", role=Role.DEVELOPPEUR)
         projet_id = creer_projet(
             app, create_demande(demandeur_id=d1, statut=Status.APPROUVEE), responsable_id
@@ -835,7 +803,7 @@ class TestHistoriqueAudit:
         self, client, app, create_user, create_demande, login
     ):
         d1 = create_user(email="d1@test.fr")
-        responsable_id = create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        responsable_id = create_user(email="responsable@test.fr", role=Role.ADMIN)
         dev_id = create_user(email="dev@test.fr", nom="Karl Dev", role=Role.DEVELOPPEUR)
         demande_id = create_demande(demandeur_id=d1, statut=Status.APPROUVEE)
         projet_id = creer_projet(app, demande_id, responsable_id)
@@ -862,7 +830,7 @@ class TestHistoriqueAudit:
         self, client, app, create_user, create_demande, login
     ):
         d1 = create_user(email="d1@test.fr")
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         demande_id = create_demande(demandeur_id=d1, statut=Status.APPROUVEE)
         login("responsable@test.fr")
 

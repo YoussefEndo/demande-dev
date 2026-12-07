@@ -1,56 +1,59 @@
 {% extends "auth_base.html" %}
 
-{% block title %}Inscription - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Inscription") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
-<h1 class="auth-title">Créer un compte</h1>
-<p class="auth-subtitle">Rejoignez la plateforme et soumettez vos demandes de développement.</p>
+<h1 class="auth-title">{{ t("Créer un compte") }}</h1>
+<p class="auth-subtitle">{{ t("Rejoignez la plateforme et soumettez vos demandes de développement.") }}</p>
 
-<form method="post" novalidate>
+<form class="auth-form" method="post" novalidate data-auth-form data-auth-loading-label="{{ t('Création du compte…') }}">
     {{ form.hidden_tag() }}
 
     <div class="form-group">
-        {{ form.nom.label(class="form-label") }}
-        {{ form.nom(class="form-input", placeholder="Prénom Nom", autocomplete="name") }}
+        <label class="form-label" for="{{ form.nom.id }}">{{ t("Nom complet") }}</label>
+        {{ form.nom(class="form-input", placeholder=t("Prénom Nom"), autocomplete="name") }}
         {% for error in form.nom.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error">{{ t(error) }}</p>
         {% endfor %}
     </div>
 
     <div class="form-group">
-        {{ form.username.label(class="form-label") }}
-        {{ form.username(class="form-input", placeholder="prenom.nom", autocomplete="username") }}
+        <label class="form-label" for="{{ form.username.id }}">{{ t("Nom d'utilisateur") }}</label>
+        {{ form.username(class="form-input", placeholder=t("prenom.nom"), autocomplete="username") }}
         {% for error in form.username.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error">{{ t(error) }}</p>
         {% endfor %}
     </div>
 
     <div class="form-group">
-        {{ form.email.label(class="form-label") }}
-        {{ form.email(class="form-input", type="email", placeholder="vous@exemple.fr", autocomplete="email") }}
+        <label class="form-label" for="{{ form.email.id }}">{{ t("Email") }}</label>
+        {{ form.email(class="form-input", type="email", placeholder=t("vous@exemple.fr"), autocomplete="email") }}
         {% for error in form.email.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error">{{ t(error) }}</p>
         {% endfor %}
     </div>
 
     <div class="form-group">
-        {{ form.password.label(class="form-label") }}
-        {{ form.password(class="form-input", placeholder="10 caractères minimum", autocomplete="new-password") }}
+        <label class="form-label" for="{{ form.password.id }}">{{ t("Mot de passe") }}</label>
+        {{ form.password(class="form-input", placeholder=t("10 caractères minimum"), autocomplete="new-password") }}
         {% for error in form.password.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error">{{ t(error) }}</p>
         {% endfor %}
     </div>
 
     <div class="form-group">
-        {{ form.confirm.label(class="form-label") }}
-        {{ form.confirm(class="form-input", placeholder="Retapez le mot de passe", autocomplete="new-password") }}
+        <label class="form-label" for="{{ form.confirm.id }}">{{ t("Confirmation du mot de passe") }}</label>
+        {{ form.confirm(class="form-input", placeholder=t("Retapez le mot de passe"), autocomplete="new-password") }}
         {% for error in form.confirm.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error">{{ t(error) }}</p>
         {% endfor %}
     </div>
 
-    {{ form.submit(class="btn btn-primary btn-block") }}
+    <button class="btn btn-primary btn-block auth-submit" type="submit" data-auth-submit>
+        <span data-auth-submit-label>{{ t("Créer mon compte") }}</span>
+        <span class="auth-submit-spinner" aria-hidden="true"></span>
+    </button>
 </form>
 
-<p class="auth-alt">Déjà un compte ? <a href="{{ url_for('auth.login') }}">Se connecter</a></p>
+<p class="auth-alt">{{ t("Déjà un compte ?") }} <a href="{{ url_for('auth.login') }}">{{ t("Se connecter") }}</a></p>
 {% endblock %}

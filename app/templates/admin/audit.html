@@ -1,48 +1,48 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge, card, icon, pagination_nav %}
 
-{% block title %}Journal d'audit - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Journal d'audit") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <p class="page-kicker">Administration</p>
-        <h1>Journal d'audit administratif</h1>
-        <p class="page-subtitle">Traçabilité des créations, modifications de comptes et changements de paramètres.</p>
+        <p class="page-kicker">{{ t("Administration") }}</p>
+        <h1>{{ t("Journal d'audit administratif") }}</h1>
+        <p class="page-subtitle">{{ t("Traçabilité des créations, modifications de comptes et changements de paramètres.") }}</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">{{ icon("users") }} Utilisateurs</a>
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_parametres') }}">{{ icon("settings") }} Paramètres</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">{{ icon("users") }} {{ t("Utilisateurs") }}</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_parametres') }}">{{ icon("settings") }} {{ t("Paramètres") }}</a>
     </div>
 </div>
 
-{% call card("Événements d'administration", pagination.total ~ " entrée(s) enregistrée(s)") %}
+{% call card("Événements d'administration", t("Comptes rendus d'administration : {count}", count=pagination.total)) %}
 {% if entrees %}
 <div class="table-wrap">
     <table class="table">
         <thead>
             <tr>
-                <th>Date</th>
-                <th>Auteur</th>
-                <th>Action</th>
-                <th>Cible</th>
-                <th>Détails</th>
+                <th scope="col">{{ t("Date") }}</th>
+                <th scope="col">{{ t("Auteur") }}</th>
+                <th scope="col">{{ t("Action") }}</th>
+                <th scope="col">{{ t("Cible") }}</th>
+                <th scope="col">{{ t("Détails") }}</th>
             </tr>
         </thead>
         <tbody>
             {% for entree in entrees %}
             <tr>
-                <td class="text-muted" data-label="Date">{{ entree.created_at.strftime("%d/%m/%Y à %H:%M") }}</td>
-                <td data-label="Auteur">{{ entree.acteur.nom if entree.acteur else "Système" }}</td>
-                <td data-label="Action">{{ badge(entree.action_label, entree.action_variant) }}</td>
-                <td data-label="Cible">
+                <td class="text-muted" data-label="{{ t('Date') }}">{{ format_datetime(entree.created_at) }}</td>
+                <td data-label="{{ t('Auteur') }}">{{ entree.acteur.nom if entree.acteur else t("Système") }}</td>
+                <td data-label="{{ t('Action') }}">{{ badge(entree.action_label|e, entree.action_variant) }}</td>
+                <td data-label="{{ t('Cible') }}">
                     {% if entree.cible_utilisateur %}
                     <a class="table-link" href="{{ url_for('main.admin_utilisateur_modifier', user_id=entree.cible_utilisateur.id) }}">{{ entree.cible_utilisateur.nom }}</a>
                     {% else %}
-                    <span class="text-muted">Paramètres généraux</span>
+                    <span class="text-muted">{{ t("Paramètres généraux") }}</span>
                     {% endif %}
                 </td>
-                <td data-label="Détails">{{ entree.details or "—" }}</td>
+                <td data-label="{{ t('Détails') }}">{{ entree.details or "—" }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -51,7 +51,7 @@
 {{ pagination_nav(pagination, "main.admin_audit", params_pagination) }}
 {% else %}
 <div class="empty-state">
-    <p>Aucune action d'administration n'a encore été enregistrée.</p>
+    <p>{{ t("Aucune action d'administration n'a encore été enregistrée.") }}</p>
 </div>
 {% endif %}
 {% endcall %}

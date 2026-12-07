@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon %}
+
+{% block title %}{{ t("Mon profil") }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+<div class="rq-page">
+    <header class="rq-page-head">
+        <div>
+            <p class="rq-eyebrow">{{ espace_label }}</p>
+            <h1 class="rq-title">{{ t("Mon profil") }}</h1>
+            <p class="rq-subtitle">{{ t("Vos informations de compte et un aperçu de votre activité sur la plateforme.") }}</p>
+        </div>
+        <div class="rq-actions">
+            {{ badge(t("Lecture seule"), "neutral") }}
+        </div>
+    </header>
+
+    <div class="rq-profile-grid">
+        <div class="rq-stack">
+            <section class="rq-profile-hero">
+                <span class="rq-profile-avatar" aria-hidden="true">{{ current_user.initials }}</span>
+                <div class="rq-profile-hero-copy">
+                    <h2>{{ current_user.nom }}</h2>
+                    <p>{{ current_user.email }}</p>
+                    <span class="rq-profile-role">{{ icon("user") }} {{ current_user.role_label }}</span>
+                </div>
+                {{ badge(t("Compte actif") if current_user.actif else t("Compte inactif"), "success" if current_user.actif else "danger") }}
+            </section>
+
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Informations personnelles") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Les données associées à votre compte.") }}</p>
+                    </div>
+                </div>
+                <div class="rq-profile-fields">
+                    <div class="rq-profile-field">
+                        <span>{{ t("Nom complet") }}</span>
+                        <strong>{{ current_user.nom }}</strong>
+                    </div>
+                    <div class="rq-profile-field">
+                        <span>{{ t("Identifiant") }}</span>
+                        <strong>{{ current_user.username }}</strong>
+                    </div>
+                    <div class="rq-profile-field">
+                        <span>{{ t("Adresse e-mail") }}</span>
+                        <strong>{{ current_user.email }}</strong>
+                    </div>
+                    <div class="rq-profile-field">
+                        <span>{{ t("Rôle") }}</span>
+                        <strong>{{ current_user.role_label }}</strong>
+                    </div>
+                    <div class="rq-profile-field">
+                        <span>{{ t("Membre depuis") }}</span>
+                        <strong>{{ current_user.created_at.strftime("%d/%m/%Y") }}</strong>
+                    </div>
+                    <div class="rq-profile-field">
+                        <span>{{ t("Dernière connexion") }}</span>
+                        <strong>{{ format_datetime(current_user.derniere_connexion) if current_user.derniere_connexion else "—" }}</strong>
+                    </div>
+                </div>
+                <div class="rq-profile-note">
+                    {{ icon("lock") }}
+                    <p>{{ t("Pour modifier votre nom, votre adresse e-mail ou votre mot de passe, contactez un administrateur de la plateforme.") }}</p>
+                </div>
+            </section>
+        </div>
+
+        <div class="rq-stack">
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Votre activité") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Un aperçu de votre espace.") }}</p>
+                    </div>
+                </div>
+                <div class="rq-profile-stats">
+                    {% for valeur, libelle, icone in stats_profil %}
+                    <div class="rq-profile-stat">
+                        {{ icon(icone) }}
+                        <strong>{{ valeur }}</strong>
+                        <span>{{ libelle }}</span>
+                    </div>
+                    {% endfor %}
+                    <div class="rq-profile-stat">
+                        {{ icon("bell") }}
+                        <strong>{{ notifications_non_lues }}</strong>
+                        <span>{{ count_label(notifications_non_lues, "notification non lue", "notifications non lues") }}</span>
+                    </div>
+                </div>
+                <div class="rq-profile-links">
+                    {% for libelle, href in liens_profil %}
+                    <a href="{{ href }}">
+                        <span>{{ libelle }}</span>
+                        {{ icon("chevron-right") }}
+                    </a>
+                    {% endfor %}
+                    <a href="{{ url_for('notifications.liste') }}">
+                        <span>{{ t("Voir mes notifications") }}</span>
+                        {{ icon("chevron-right") }}
+                    </a>
+                </div>
+            </section>
+
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Sécurité") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Votre compte est protégé par une authentification sécurisée.") }}</p>
+                    </div>
+                </div>
+                <div class="rq-profile-note rq-profile-note-flush">
+                    {{ icon("lock") }}
+                    <p>{{ t("Le changement de mot de passe est géré par l'administrateur de la plateforme. Contactez-le si vous devez le réinitialiser.") }}</p>
+                </div>
+            </section>
+
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Préférences") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Personnalisez votre affichage et vos raccourcis.") }}</p>
+                    </div>
+                </div>
+                <div class="rq-profile-links rq-profile-preferences">
+                    <button class="rq-profile-preference" type="button" data-theme-toggle>
+                        <span>{{ icon("sun") }} {{ t("Changer de thème") }}</span>
+                        {{ icon("chevron-right") }}
+                    </button>
+                    <a href="{{ url_for('i18n.changer_langue', lang=other_language, next=request.full_path) }}">
+                        <span>{{ t("Langue") }} · {{ other_language|upper }}</span>
+                        {{ icon("chevron-right") }}
+                    </a>
+                    <a href="{{ url_for('notifications.liste') }}">
+                        <span>{{ t("Voir mes notifications") }} · {{ notifications_non_lues }}</span>
+                        {{ icon("chevron-right") }}
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

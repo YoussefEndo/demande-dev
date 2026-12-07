@@ -8,7 +8,6 @@ os.environ["APP_CONFIG"] = "config.TestingConfig"
 from app import create_app
 from app.extensions import db
 from app.models import (
-    ChatConversation,
     DevelopmentRequest,
     Priority,
     RequestType,
@@ -100,19 +99,6 @@ def create_demande(app):
             demande.set_reference()
             db.session.commit()
             return demande.id
-
-    return factory
-
-
-@pytest.fixture
-def create_conversation(app):
-    def factory(user_id, titre="Nouvelle conversation"):
-        with app.app_context():
-            conversation = ChatConversation(user_id=user_id, titre=titre)
-            db.session.add(conversation)
-            db.session.flush()
-            db.session.commit()
-            return conversation.id
 
     return factory
 

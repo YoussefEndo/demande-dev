@@ -54,12 +54,14 @@ def auditer(projet, action, commentaire=None, ancien_statut=None, nouveau_statut
 
 
 def choix_developpeurs(projet):
+    if current_user.role == Role.DEVELOPPEUR:
+        return [(current_user.id, current_user.nom)]
     return [(0, "Non assignée")] + [(membre.id, membre.nom) for membre in projet.equipe]
 
 
 @taches.route("/<int:projet_id>/taches/nouvelle", methods=["GET", "POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.DEVELOPPEUR, Role.ADMIN)
 def nouvelle(projet_id):
     projet = get_projet_visible_or_403(projet_id)
     form = TacheForm()
@@ -97,10 +99,12 @@ def nouvelle(projet_id):
 
 @taches.route("/<int:projet_id>/taches/<int:tache_id>/modifier", methods=["GET", "POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.DEVELOPPEUR, Role.ADMIN)
 def modifier(projet_id, tache_id):
     projet = get_projet_visible_or_403(projet_id)
     tache = get_tache_or_404(projet, tache_id)
+    if current_user.role == Role.DEVELOPPEUR and tache.assigne_id != current_user.id:
+        abort(403)
     form = TacheForm(obj=tache)
     form.assigne_id.choices = choix_developpeurs(projet)
     form.submit.label.text = "Enregistrer les modifications"
@@ -144,10 +148,12 @@ def modifier(projet_id, tache_id):
 
 @taches.route("/<int:projet_id>/taches/<int:tache_id>/supprimer", methods=["POST"])
 @login_required
-@role_required(Role.RESPONSABLE_IT)
+@role_required(Role.DEVELOPPEUR, Role.ADMIN)
 def supprimer(projet_id, tache_id):
     projet = get_projet_visible_or_403(projet_id)
     tache = get_tache_or_404(projet, tache_id)
+    if current_user.role == Role.DEVELOPPEUR and tache.assigne_id != current_user.id:
+        abort(403)
     titre = tache.titre
     db.session.delete(tache)
     auditer(projet, AuditAction.SUPPRESSION_TACHE, commentaire=titre)

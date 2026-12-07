@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}Erreur {{ code }} - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Erreur {code}", code=code) }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
-<div class="error-page">
+<section class="error-page" role="status">
     <p class="error-code">{{ code }}</p>
-    <h1>{{ titre }}</h1>
-    <p class="page-subtitle">{{ message }}</p>
-    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Retour au tableau de bord</a>
-</div>
+    <h1>{{ t(titre) }}</h1>
+    <p class="page-subtitle">{{ t(message) }}</p>
+    <a class="btn btn-primary" href="{{ url_for('main.index') if current_user.is_authenticated else url_for('auth.login') }}">
+        {{ t("Retour au tableau de bord") if current_user.is_authenticated else t("Se connecter") }}
+    </a>
+</section>
 {% endblock %}

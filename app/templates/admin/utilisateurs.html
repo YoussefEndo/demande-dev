@@ -1,38 +1,38 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge, card, icon, pagination_nav %}
 
-{% block title %}Utilisateurs - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Utilisateurs") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <p class="page-kicker">Administration</p>
-        <h1>Utilisateurs</h1>
-        <p class="page-subtitle">{{ pagination.total }} compte(s) enregistré(s) sur la plateforme.</p>
+        <p class="page-kicker">{{ t("Administration") }}</p>
+        <h1>{{ t("Utilisateurs") }}</h1>
+        <p class="page-subtitle">{{ count_label_compat(pagination.total, "compte(s) enregistré(s)", "account", "accounts") }}</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-primary" href="{{ url_for('main.admin_utilisateur_nouveau') }}">{{ icon("plus") }} Nouvel utilisateur</a>
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_audit') }}">Journal d'audit</a>
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_parametres') }}">Paramètres</a>
+        <a class="btn btn-primary" href="{{ url_for('main.admin_utilisateur_nouveau') }}">{{ icon("plus") }} {{ t("Nouvel utilisateur") }}</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_audit') }}">{{ t("Journal d'audit") }}</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_parametres') }}">{{ t("Paramètres") }}</a>
     </div>
 </div>
 
 <section class="card filters-card">
     <form method="get" class="filters">
-        <input class="form-input filters-search" type="search" name="q" value="{{ filtre_q }}" placeholder="Rechercher (nom, identifiant, email)">
-        <select class="form-input" name="role" aria-label="Filtrer par rôle">
+        <input class="form-input filters-search" type="search" name="q" value="{{ filtre_q }}" placeholder="{{ t('Rechercher (nom, identifiant, email)') }}">
+        <select class="form-input" name="role" aria-label="{{ t('Filtrer par rôle') }}">
             {% for valeur, label in role_choices %}
-            <option value="{{ valeur }}"{{ " selected" if filtre_role == valeur }}>{{ label }}</option>
+            <option value="{{ valeur }}"{{ " selected" if filtre_role == valeur }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
-        <select class="form-input" name="statut" aria-label="Filtrer par statut">
+        <select class="form-input" name="statut" aria-label="{{ t('Filtrer par statut') }}">
             {% for valeur, label in statut_choices %}
-            <option value="{{ valeur }}"{{ " selected" if filtre_statut == valeur }}>{{ label }}</option>
+            <option value="{{ valeur }}"{{ " selected" if filtre_statut == valeur }}>{{ t(label) }}</option>
             {% endfor %}
         </select>
-        <button class="btn btn-secondary" type="submit">{{ icon("search") }} Filtrer</button>
+        <button class="btn btn-secondary" type="submit">{{ icon("search") }} {{ t("Filtrer") }}</button>
         {% if filtre_q or filtre_role or filtre_statut %}
-        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Réinitialiser</a>
+        <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">{{ t("Réinitialiser") }}</a>
         {% endif %}
     </form>
 </section>
@@ -40,43 +40,43 @@
 {% call card("Liste des utilisateurs", "Comptes, rôles, statuts et dernières connexions.") %}
 {% if users %}
 <div class="table-wrap">
-    <table class="table">
+    <table class="table table-users">
         <thead>
             <tr>
-                <th>Nom</th>
-                <th>Identifiant</th>
-                <th>Email</th>
-                <th>Rôle</th>
-                <th>Statut</th>
-                <th>Création</th>
-                <th>Dernière connexion</th>
-                <th>Actions</th>
+                <th scope="col">{{ t("Nom") }}</th>
+                <th scope="col">{{ t("Identifiant") }}</th>
+                <th scope="col">{{ t("Email") }}</th>
+                <th scope="col">{{ t("Rôle") }}</th>
+                <th scope="col">{{ t("Statut") }}</th>
+                <th scope="col">{{ t("Création") }}</th>
+                <th scope="col">{{ t("Dernière connexion") }}</th>
+                <th scope="col">{{ t("Actions") }}</th>
             </tr>
         </thead>
         <tbody>
             {% for u in users %}
             <tr>
-                <td data-label="Nom">
+                <td data-label="{{ t('Nom') }}">
                     <a class="table-link" href="{{ url_for('main.admin_utilisateur_modifier', user_id=u.id) }}">{{ u.nom }}</a>
                 </td>
-                <td data-label="Identifiant"><span class="mono">{{ u.username }}</span></td>
-                <td data-label="Email">{{ u.email }}</td>
-                <td data-label="Rôle">{{ badge(u.role_label, role_variants.get(u.role, "neutral")) }}</td>
-                <td data-label="Statut">
+                <td data-label="{{ t('Identifiant') }}"><span class="mono">{{ u.username }}</span></td>
+                <td data-label="{{ t('Email') }}">{{ u.email }}</td>
+                <td data-label="{{ t('Rôle') }}">{{ badge(u.role_label, role_variants.get(u.role, "neutral")) }}</td>
+                <td data-label="{{ t('Statut') }}">
                     {% if u.actif %}{{ badge("Actif", "success") }}{% else %}{{ badge("Désactivé", "danger") }}{% endif %}
                 </td>
-                <td class="text-muted" data-label="Création">{{ u.created_at.strftime("%d/%m/%Y") }}</td>
-                <td class="text-muted" data-label="Dernière connexion">
-                    {{ u.derniere_connexion.strftime("%d/%m/%Y à %H:%M") if u.derniere_connexion else "Jamais" }}
+                <td class="text-muted" data-label="{{ t('Création') }}">{{ u.created_at.strftime("%d/%m/%Y") }}</td>
+                <td class="text-muted" data-label="{{ t('Dernière connexion') }}">
+                    {{ format_datetime(u.derniere_connexion) if u.derniere_connexion else t("Jamais") }}
                 </td>
-                <td data-label="Actions">
+                <td data-label="{{ t('Actions') }}">
                     <div class="table-actions">
-                        <a class="btn btn-secondary btn-sm" href="{{ url_for('main.admin_utilisateur_modifier', user_id=u.id) }}">Modifier</a>
-                        <a class="btn btn-secondary btn-sm" href="{{ url_for('main.admin_utilisateur_mot_de_passe', user_id=u.id) }}">Mot de passe</a>
-                        <form action="{{ url_for('main.admin_utilisateur_statut', user_id=u.id) }}" method="post"{% if u.actif %} data-confirm="Désactiver le compte de {{ u.nom }} ?"{% endif %}>
+                        <a class="btn btn-secondary btn-sm" href="{{ url_for('main.admin_utilisateur_modifier', user_id=u.id) }}">{{ t("Modifier") }}</a>
+                        <a class="btn btn-secondary btn-sm" href="{{ url_for('main.admin_utilisateur_mot_de_passe', user_id=u.id) }}">{{ t("Mot de passe") }}</a>
+                        <form action="{{ url_for('main.admin_utilisateur_statut', user_id=u.id) }}" method="post"{% if u.actif %} data-confirm="{{ t('Désactiver le compte de {name} ?', name=u.nom) }}"{% endif %}>
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm {{ 'btn-danger' if u.actif else 'btn-secondary' }}" type="submit">
-                                {{ "Désactiver" if u.actif else "Activer" }}
+                                {{ t("Désactiver") if u.actif else t("Activer") }}
                             </button>
                         </form>
                     </div>
@@ -89,9 +89,9 @@
 {{ pagination_nav(pagination, "main.admin_utilisateurs", params_pagination) }}
 {% else %}
 <div class="empty-state">
-    <p>Aucun utilisateur ne correspond à ces filtres.</p>
+    <p>{{ t("Aucun utilisateur ne correspond à ces filtres.") }}</p>
     {% if filtre_q or filtre_role or filtre_statut %}
-    <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">Réinitialiser les filtres</a>
+    <a class="btn btn-secondary" href="{{ url_for('main.admin_utilisateurs') }}">{{ t("Réinitialiser les filtres") }}</a>
     {% endif %}
 </div>
 {% endif %}

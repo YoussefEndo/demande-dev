@@ -102,11 +102,48 @@ def test_validation_formulaire_en_anglais(client):
         },
     )
     html = response.get_data(as_text=True)
+    assert "Full name" in html
+    assert "Username" in html
     assert "The name is required." in html
     assert "The username is required." in html
     assert "Invalid email address." in html
     assert "The password must contain at least 10 characters." in html
     assert "The passwords do not match." in html
+
+
+def test_traductions_dynamiques_et_dates(client, app):
+    from datetime import datetime
+    from flask import session
+
+    from app.i18n import format_datetime, translate, tr
+
+    _switch(client, "en", "/")
+    with app.test_request_context():
+        session["lang"] = "en"
+        assert translate("Erreur {code}", code=404) == "Error 404"
+        assert str(
+            tr("Aucun résultat ne correspond à « {query} ».", query="<script>")
+        ) == "No results match “&lt;script&gt;”."
+        assert format_datetime(datetime(2026, 12, 4, 11, 23)) == "04/12/2026 at 11:23"
+
+
+def test_espace_demandeur_en_anglais(client, create_user, login):
+    create_user(email="client@test.fr", nom="Claire Client")
+    _switch(client, "en", "/connexion")
+    login("client@test.fr")
+
+    pages = {
+        "/": "Dashboard",
+        "/demandes": "My requests",
+        "/projets": "My projects",
+        "/notifications": "Notifications",
+    }
+    for url, expected in pages.items():
+        response = client.get(url)
+        assert response.status_code == 200, url
+        html = response.get_data(as_text=True)
+        assert 'lang="en"' in html, url
+        assert expected in html, (url, expected)
 
 
 def test_pages_metier_en_anglais(

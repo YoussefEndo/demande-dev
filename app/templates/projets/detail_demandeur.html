@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon %}
+
+{% block title %}{{ projet.reference }} - {{ t("Projet") }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set demande = projet.demande %}
+<div class="rq-page">
+    <header class="rq-detail-hero">
+        <div>
+            <span class="rq-detail-ref">{{ icon("folder") }} {{ projet.reference }}</span>
+            <h1 class="rq-detail-title">{{ projet.nom }}</h1>
+            <div class="rq-detail-badges">
+                {{ badge(projet.status_label, statut_variants.get(projet.statut, "neutral")) }}
+                {{ badge(projet.priority_label, priority_variants.get(projet.priorite, "neutral")) }}
+                <span class="rq-pill">{{ icon("file") }} {{ t("Demande {reference}", reference=demande.reference) }}</span>
+            </div>
+        </div>
+        <div class="rq-detail-actions">
+            <a class="btn btn-secondary" href="{{ url_for('projets.liste') }}">{{ t("Retour à mes projets") }}</a>
+            <a class="btn btn-secondary" href="{{ url_for('demandes.detail', demande_id=demande.id) }}">{{ t("Voir la demande") }}</a>
+        </div>
+    </header>
+
+    <div class="rq-detail-grid">
+        <div class="rq-stack">
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Description du projet") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Le périmètre partagé par l'équipe IT.") }}</p>
+                    </div>
+                </div>
+                {% if projet.description %}
+                <p class="rq-description">{{ projet.description }}</p>
+                {% else %}
+                <p class="text-muted">{{ t("Aucune description fournie pour le moment.") }}</p>
+                {% endif %}
+            </section>
+
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Avancement du projet") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Calculé automatiquement à partir des tâches terminées.") }}</p>
+                    </div>
+                    <span class="rq-pill">{{ projet.progression }} %</span>
+                </div>
+                <div class="rq-progress" style="gap: 0.55rem;">
+                    <div class="rq-progress-bar" style="height: 9px;">
+                        <div class="rq-progress-fill" style="width: {{ projet.progression }}%"></div>
+                    </div>
+                    <p class="rq-progress-meta">
+                        <span><strong>{{ projet.progression }} %</strong> {{ t("d'avancement") }}</span>
+                        <span>{{ projet.taches_terminees }} / {{ projet.taches|length }} {{ plural_label_compat(projet.taches|length, "tâche(s) terminée(s)", "task completed", "tasks completed") }}</span>
+                    </p>
+                </div>
+            </section>
+
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Livrables") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Dépôt des livrables, validation technique et validation du demandeur.") }}</p>
+                    </div>
+                </div>
+                {% if projet.livrables %}
+                <div class="rq-request-list">
+                    {% for livrable in projet.livrables %}
+                    {% set version = livrable.derniere_version %}
+                    <div class="rq-request-row">
+                        <span class="rq-request-icon">{{ icon("file") }}</span>
+                        <div class="rq-request-copy">
+                            <a class="rq-request-title" href="{{ url_for('livrables.detail', livrable_id=livrable.id) }}">{{ livrable.titre }}</a>
+                            <p class="rq-request-meta">
+                                <span>{{ count_label(livrable.nombre_versions, "version", "versions") }}</span>
+                                {% if version %}
+                                <span aria-hidden="true">·</span>
+                                <span>{{ version.statut_label }}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{{ version.created_at.strftime("%d/%m/%Y") }}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="rq-request-side">
+                            {% if version and version.demandeur_a_valide %}
+                            {{ badge(t("Validé"), "success") }}
+                            {% elif version %}
+                            {{ badge(version.statut_label, livrable_statut_variants.get(version.statut, "neutral")) }}
+                            {% endif %}
+                            <a class="rq-request-chevron" href="{{ url_for('livrables.detail', livrable_id=livrable.id) }}" aria-label="{{ t("Ouvrir le livrable {title}", title=livrable.titre) }}">{{ icon("chevron-right") }}</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">{{ t("Aucun livrable déposé pour le moment.") }}</p>
+                {% endif %}
+            </section>
+
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Suivi des tâches") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Suivi en lecture seule des tâches du projet.") }}</p>
+                    </div>
+                </div>
+                {% if projet.taches %}
+                <div class="rq-request-list">
+                    {% for statut in tache_statuts %}
+                    {% for tache in taches_par_statut[statut] %}
+                    <div class="rq-request-row">
+                        <span class="rq-request-icon">{{ icon("check-circle" if statut == "TERMINE" else "clock") }}</span>
+                        <div class="rq-request-copy">
+                            <span class="rq-request-title">{{ tache.titre }}</span>
+                            <p class="rq-request-meta">
+                                <span>{{ tache_statut_labels[statut] }}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{{ tache.priority_label }}</span>
+                                {% if tache.assigne %}
+                                <span aria-hidden="true">·</span>
+                                <span>{{ tache.assigne.nom }}</span>
+                                {% endif %}
+                                {% if tache.date_limite %}
+                                <span aria-hidden="true">·</span>
+                                <span>{{ t("Échéance {date}", date=tache.date_limite.strftime("%d/%m/%Y")) }}</span>
+                                {% endif %}
+                            </p>
+                            {% if tache.bloque %}
+                            <p class="rq-task-block">{{ badge(t("Bloquée"), "danger") }} {{ tache.blocage_motif }}</p>
+                            {% endif %}
+                            {% set commentaires_visibles = tache.commentaires_visibles(current_user) %}
+                            <details class="tache-commentaires rq-task-comments">
+                                <summary>{{ t("Commentaires ({count})", count=commentaires_visibles|length) }}</summary>
+                                {% for commentaire in commentaires_visibles %}
+                                <div class="commentaire" id="commentaire-{{ commentaire.id }}">
+                                    <p class="commentaire-meta">
+                                        <strong>{{ commentaire.auteur.nom }}</strong>
+                                        — {{ format_datetime(commentaire.created_at) }}
+                                    </p>
+                                    <p class="commentaire-contenu">{{ commentaire.contenu }}</p>
+                                </div>
+                                {% endfor %}
+                                {% if not commentaires_visibles %}
+                                <p class="text-muted">{{ t("Aucun commentaire.") }}</p>
+                                {% endif %}
+                            </details>
+                        </div>
+                        <div class="rq-request-side">
+                            {{ badge(tache.priority_label, tache_priority_variants.get(tache.priorite, "neutral")) }}
+                            {% if tache.bloque %}
+                            {{ badge(t("Bloquée"), "danger") }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">{{ t("Aucune tâche n'est encore planifiée pour ce projet.") }}</p>
+                {% endif %}
+            </section>
+        </div>
+
+        <div class="rq-stack">
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Informations") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Références et dates du projet.") }}</p>
+                    </div>
+                </div>
+                <dl class="rq-meta-list">
+                    <div>
+                        <dt>{{ t("Demande d'origine") }}</dt>
+                        <dd><a href="{{ url_for('demandes.detail', demande_id=demande.id) }}">{{ demande.reference }}</a></dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Administrateur") }}</dt>
+                        <dd>{{ projet.responsable.nom }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Créé le") }}</dt>
+                        <dd>{{ projet.created_at.strftime("%d/%m/%Y") }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Dernière modification") }}</dt>
+                        <dd>{{ projet.updated_at.strftime("%d/%m/%Y") }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Début prévu") }}</dt>
+                        <dd>{{ projet.date_debut_prevue.strftime("%d/%m/%Y") if projet.date_debut_prevue else "—" }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Fin prévue") }}</dt>
+                        <dd>{{ projet.date_fin_prevue.strftime("%d/%m/%Y") if projet.date_fin_prevue else "—" }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

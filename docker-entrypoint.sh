@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
 
-: "${GUNICORN_BIND:=0.0.0.0:8443}"
+: "${GUNICORN_BIND:=0.0.0.0:8000}"
 : "${GUNICORN_WORKERS:=1}"
 : "${GUNICORN_THREADS:=4}"
 : "${GUNICORN_TIMEOUT:=960}"
-: "${TLS_ENABLED:=1}"
+: "${TLS_ENABLED:=0}"
 : "${TLS_CERT:=/app/instance/tls/cert.pem}"
 : "${TLS_KEY:=/app/instance/tls/key.pem}"
 

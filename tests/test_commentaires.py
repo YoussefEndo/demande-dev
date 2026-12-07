@@ -72,7 +72,7 @@ def creer_tache(app, projet_id, titre="Tâche de test", assigne_id=None):
 def creer_contexte(app, create_user, create_demande):
     demandeur_id = create_user(nom="Diane Demandeur", email="demandeur@test.fr")
     it_id = create_user(
-        nom="Rémi Responsable", email="responsable@test.fr", role=Role.RESPONSABLE_IT
+        nom="Rémi Responsable", email="responsable@test.fr", role=Role.ADMIN
     )
     dev1_id = create_user(nom="Karl Dev", email="dev1@test.fr", role=Role.DEVELOPPEUR)
     dev2_id = create_user(nom="Nina Dev", email="dev2@test.fr", role=Role.DEVELOPPEUR)
@@ -251,7 +251,7 @@ class TestAjout:
         assert response.status_code == 403
         assert commentaires_en_base(app, ids["tache"]) == []
 
-    def test_admin_refuse_403(self, client, app, create_user, create_demande, login):
+    def test_admin_peut_commenter(self, client, app, create_user, create_demande, login):
         ids = creer_contexte(app, create_user, create_demande)
         login("admin@test.fr")
 
@@ -259,9 +259,10 @@ class TestAjout:
             client,
             url_commentaires(ids),
             f"/projets/{ids['projet']}",
-            contenu="L'admin est en lecture seule",
+            contenu="Commentaire de suivi.",
         )
-        assert response.status_code == 403
+        assert response.status_code == 200
+        assert commentaires_en_base(app, ids["tache"])
 
     def test_anonyme_redirige_vers_connexion(self, client, app, create_user, create_demande):
         ids = creer_contexte(app, create_user, create_demande)

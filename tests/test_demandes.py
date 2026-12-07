@@ -39,6 +39,21 @@ class TestAccesModule:
 
 
 class TestCreation:
+    def test_demandeur_formulaire_affiche_choix_type_et_priorite(
+        self, client, create_user, login
+    ):
+        create_user(email="demandeur@test.fr", role=Role.DEMANDEUR)
+        login("demandeur@test.fr")
+
+        response = client.get("/demandes/nouvelle")
+        html = response.get_data(as_text=True)
+
+        assert response.status_code == 200
+        assert 'name="type_demande" value="CORRECTIF"' in html
+        assert 'name="type_demande" value="NOUVEAU_PROJET"' in html
+        assert 'name="priorite" value="HAUTE"' in html
+        assert 'name="priorite" value="CRITIQUE"' in html
+
     def test_brouillon_cree_avec_reference(self, client, app, create_user, login, csrf_token):
         create_user(email="demandeur@test.fr", role=Role.DEMANDEUR)
         login("demandeur@test.fr")
@@ -195,7 +210,7 @@ class TestVisibilite:
         demandeur_id = create_user(email="demandeur@test.fr")
         brouillon = create_demande(demandeur_id=demandeur_id, titre="Brouillon privé", statut=Status.BROUILLON)
         soumise = create_demande(demandeur_id=demandeur_id, titre="Demande soumise", statut=Status.SOUMISE)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
 
         html = client.get("/demandes").get_data(as_text=True)
@@ -205,7 +220,7 @@ class TestVisibilite:
         assert client.get(f"/demandes/{brouillon}").status_code == 403
 
     def test_responsable_voit_son_propre_brouillon(self, client, create_user, login, csrf_token):
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         token = csrf_token("/demandes/nouvelle")
         response = client.post(
@@ -261,7 +276,7 @@ class TestVisibilite:
         assert "Complément demandé" in html
         assert "Compléter ma demande" in html
         assert "Action requise" in html
-        assert "<details class=\"historique-details\" open>" in html
+        assert '<details class="historique-details rq-history" open>' in html
 
 
 class TestModification:
@@ -304,7 +319,7 @@ class TestModification:
     def test_responsable_ne_modifie_pas_brouillon_dautrui(self, client, create_user, create_demande, login):
         autre_id = create_user(email="autre@test.fr")
         demande_id = create_demande(demandeur_id=autre_id)
-        create_user(email="responsable@test.fr", role=Role.RESPONSABLE_IT)
+        create_user(email="responsable@test.fr", role=Role.ADMIN)
         login("responsable@test.fr")
         assert client.get(f"/demandes/{demande_id}/modifier").status_code == 403
 
@@ -475,7 +490,6 @@ class TestRechercheEtFiltres:
         login("moi@test.fr")
         html = client.get("/demandes/nouvelle").get_data(as_text=True)
         assert "Options avancées" in html
-        assert "Besoin d'aide pour rédiger ?" in html
         assert "Des valeurs par défaut sont proposées" in html
 
 

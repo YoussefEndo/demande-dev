@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon %}
+
+{% block title %}{{ demande.reference }} - {{ parametres_app.nom_application }}{% endblock %}
+
+{% block content %}
+{% set statut = demande.statut %}
+{% set etapes = [
+     (t("Envoyée"), true, false),
+     (t("En cours d'examen"), statut in ["A_CLARIFIER", "APPROUVEE", "REFUSEE"], statut in ["SOUMISE", "EN_ANALYSE"]),
+     (t("Action requise") if statut == "A_CLARIFIER" else t("Décision"), statut in ["APPROUVEE", "REFUSEE"], statut == "A_CLARIFIER")
+] %}
+{% if demande.projet %}
+{% set etapes = etapes + [(t("Projet"), true, false)] %}
+{% endif %}
+
+<div class="rq-page">
+    <header class="rq-detail-hero">
+        <div>
+            <span class="rq-detail-ref">{{ icon("file") }} {{ demande.reference }}</span>
+            <h1 class="rq-detail-title">{{ demande.titre }}</h1>
+            <div class="rq-detail-badges">
+                {{ badge(demande.demandeur_status_label, status_variants.get(demande.statut, "neutral")) }}
+                {{ badge(demande.priority_label, priority_variants.get(demande.priorite, "neutral")) }}
+                <span class="rq-pill">{{ demande.type_label }}</span>
+            </div>
+        </div>
+        <div class="rq-detail-actions">
+            <a class="btn btn-secondary" href="{{ url_for('demandes.liste') }}">{{ t("Retour à mes demandes") }}</a>
+            {% if demande.projet %}
+            <a class="btn btn-primary" href="{{ url_for('projets.detail', projet_id=demande.projet.id) }}">{{ icon("folder") }} {{ t("Voir le projet") }}</a>
+            {% endif %}
+            {% if demande.is_editable_by(current_user) and statut == "BROUILLON" %}
+            <a class="btn btn-primary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">{{ icon("edit") }} {{ t("Modifier") }}</a>
+            <form action="{{ url_for('demandes.soumettre', demande_id=demande.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-secondary" type="submit">{{ t("Soumettre la demande") }}</button>
+            </form>
+            {% elif demande.is_editable_by(current_user) and statut == "A_CLARIFIER" %}
+            <a class="btn btn-primary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">{{ icon("edit") }} {{ t("Compléter ma demande") }}</a>
+            <form action="{{ url_for('demandes.soumettre', demande_id=demande.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-secondary" type="submit">{{ t("Renvoyer la demande") }}</button>
+            </form>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if statut == "A_CLARIFIER" %}
+    <section class="rq-detail-banner" role="status">
+        <div class="rq-detail-banner-copy">
+            <span class="rq-detail-banner-icon">{{ icon("alert-circle") }}</span>
+            <div>
+                <strong>{{ t("Des précisions sont demandées sur votre demande") }}</strong>
+                <p>{{ t("Consultez le suivi ci-dessous, mettez à jour la demande puis renvoyez-la à l'équipe IT.") }}</p>
+            </div>
+        </div>
+        <div class="rq-actions">
+            <a class="btn btn-primary" href="{{ url_for('demandes.modifier', demande_id=demande.id) }}">{{ t("Compléter ma demande") }}</a>
+        </div>
+    </section>
+    {% elif decision and statut == "APPROUVEE" %}
+    <section class="rq-detail-banner rq-banner-success" role="status">
+        <div class="rq-detail-banner-copy">
+            <span class="rq-detail-banner-icon">{{ icon("check-circle") }}</span>
+            <div>
+                <strong>{{ t("Votre demande a été acceptée") }}</strong>
+                <p>{{ t("Le {date} par {name}. Le projet associé apparaîtra dans votre espace dès sa création.", date=format_datetime(decision.created_at), name=decision.user.nom) }}</p>
+            </div>
+        </div>
+        {% if demande.projet %}
+        <a class="btn btn-primary" href="{{ url_for('projets.detail', projet_id=demande.projet.id) }}">{{ t("Voir le projet") }}</a>
+        {% endif %}
+    </section>
+    {% elif decision and statut == "REFUSEE" %}
+    <section class="rq-detail-banner rq-banner-danger" role="status">
+        <div class="rq-detail-banner-copy">
+            <span class="rq-detail-banner-icon">{{ icon("alert-circle") }}</span>
+            <div>
+                <strong>{{ t("Demande refusée") }}</strong>
+                <p>{{ t("Votre demande a été refusée le {date} par {name}.", date=format_datetime(decision.created_at), name=decision.user.nom) }}</p>
+                {% if decision.commentaire %}<p>{{ t("Motif :") }} {{ decision.commentaire }}</p>{% endif %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if statut != "BROUILLON" %}
+    <section class="rq-progress-card" aria-labelledby="rq-progress-title">
+        <h2 class="rq-progress-title" id="rq-progress-title">{{ t("Progression de la demande") }}</h2>
+        <ol class="rq-progress-steps" aria-label="{{ t("Progression de la demande") }}">
+            {% for label, done, active in etapes %}
+            <li class="rq-progress-step{{ ' done' if done }}{{ ' active' if active }}"{% if active %} aria-current="step"{% endif %}>
+                <span class="rq-progress-step-dot" aria-hidden="true"></span>
+                <span>{{ label }}</span>
+            </li>
+            {% endfor %}
+        </ol>
+    </section>
+    {% endif %}
+
+    <div class="rq-detail-grid">
+        <div class="rq-stack">
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Description du besoin") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Le contenu transmis à l'équipe IT.") }}</p>
+                    </div>
+                </div>
+                {% if demande.description %}
+                <p class="rq-description">{{ demande.description }}</p>
+                {% else %}
+                <p class="text-muted">{{ t("Aucune description fournie pour le moment.") }}</p>
+                {% endif %}
+            </section>
+
+            {% if demande.projet %}
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Projet associé") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Suivi de la réalisation de votre demande.") }}</p>
+                    </div>
+                    {{ badge(demande.projet.status_label, "info") }}
+                </div>
+                <div class="rq-project-summary">
+                    <div class="rq-project-summary-head">
+                        <a class="rq-project-summary-name" href="{{ url_for('projets.detail', projet_id=demande.projet.id) }}">{{ demande.projet.nom }}</a>
+                        <span class="rq-project-ref">{{ demande.projet.reference }}</span>
+                    </div>
+                    <div class="rq-progress">
+                        <div class="rq-progress-bar">
+                            <div class="rq-progress-fill" style="width: {{ demande.projet.progression }}%"></div>
+                        </div>
+                        <p class="rq-progress-meta">
+                            <span><strong>{{ demande.projet.progression }} %</strong> {{ t("d'avancement") }}</span>
+                            <span>{{ count_label(demande.projet.taches_terminees, "tâche terminée", "tâches terminées") }} / {{ count_label(demande.projet.taches|length, "tâche", "tâches") }}</span>
+                        </p>
+                    </div>
+                    {% if demande.projet.livrables %}
+                    <div class="rq-request-list">
+                        {% for livrable in demande.projet.livrables[:3] %}
+                        <div class="rq-request-row">
+                            <span class="rq-request-icon">{{ icon("file") }}</span>
+                            <div class="rq-request-copy">
+                                <a class="rq-request-title" href="{{ url_for('livrables.detail', livrable_id=livrable.id) }}">{{ livrable.titre }}</a>
+                                <p class="rq-request-meta">
+                                    <span>{{ count_label(livrable.nombre_versions, "version", "versions") }}</span>
+                                    {% if livrable.derniere_version %}
+                                    <span aria-hidden="true">·</span>
+                                    <span>{{ livrable.derniere_version.statut_label }}</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="rq-request-side">
+                                {% if livrable.derniere_version and livrable.derniere_version.demandeur_a_valide %}
+                                {{ badge(t("Validé"), "success") }}
+                                {% endif %}
+                                <a class="rq-request-chevron" href="{{ url_for('livrables.detail', livrable_id=livrable.id) }}" aria-label="{{ t("Ouvrir le livrable {title}", title=livrable.titre) }}">{{ icon("chevron-right") }}</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    <a class="rq-link" href="{{ url_for('projets.detail', projet_id=demande.projet.id) }}">{{ t("Ouvrir le projet") }} {{ icon("arrow-right") }}</a>
+                </div>
+            </section>
+            {% endif %}
+
+            {% if entrees_audit %}
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Suivi de la demande") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ count_label(entrees_audit|length, "action enregistrée", "actions enregistrées") }}.</p>
+                    </div>
+                </div>
+                <details class="historique-details rq-history"{% if statut == "A_CLARIFIER" %} open{% endif %}>
+                    <summary class="rq-history-summary">{{ t("Voir l'historique ({count})", count=count_label(entrees_audit|length, "action", "actions")) }}</summary>
+                    <ol class="rq-timeline">
+                        {% for entree in entrees_audit %}
+                        {% set icone = "clock" %}
+                        {% if entree.action == "SOUMISSION" or entree.action == "RENVOI" %}{% set icone = "send" %}{% endif %}
+                        {% if entree.action == "CLARIFICATION" %}{% set icone = "alert-circle" %}{% endif %}
+                        {% if entree.action == "APPROBATION" %}{% set icone = "check-circle" %}{% endif %}
+                        {% if entree.action == "REFUS" %}{% set icone = "alert-circle" %}{% endif %}
+                        <li class="rq-timeline-item">
+                            <span class="rq-timeline-icon">{{ icon(icone) }}</span>
+                            <div class="rq-timeline-body">
+                                <div class="rq-timeline-head">
+                                    <strong>{{ t(entree.action_label) }}</strong>
+                                    <span class="rq-timeline-date">{{ format_datetime(entree.created_at) }}</span>
+                                </div>
+                                <p class="rq-timeline-meta">{{ t("Par {name}", name=entree.user.nom) }}</p>
+                                {% if entree.ancien_statut and entree.nouveau_statut and entree.ancien_statut != entree.nouveau_statut %}
+                                <div class="rq-timeline-transition">
+                                    {{ badge(entree.ancien_label, status_variants.get(entree.ancien_statut, "neutral")) }}
+                                    <span class="rq-timeline-arrow" aria-hidden="true">→</span>
+                                    {{ badge(entree.nouveau_label, status_variants.get(entree.nouveau_statut, "neutral")) }}
+                                </div>
+                                {% endif %}
+                                {% if entree.commentaire %}
+                                <p class="rq-timeline-comment">{{ entree.commentaire }}</p>
+                                {% endif %}
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                </details>
+            </section>
+            {% endif %}
+        </div>
+
+        <div class="rq-stack">
+            <section class="rq-detail-panel">
+                <div class="rq-detail-panel-head">
+                    <div>
+                        <h2 class="rq-detail-panel-title">{{ t("Informations") }}</h2>
+                        <p class="rq-detail-panel-subtitle">{{ t("Références et dates de votre demande.") }}</p>
+                    </div>
+                </div>
+                <dl class="rq-meta-list">
+                    <div>
+                        <dt>{{ t("Référence") }}</dt>
+                        <dd class="mono">{{ demande.reference }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Type") }}</dt>
+                        <dd>{{ demande.type_label }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Priorité") }}</dt>
+                        <dd>{{ demande.priority_label }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Créée le") }}</dt>
+                        <dd>{{ format_datetime(demande.created_at) }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Soumise le") }}</dt>
+                        <dd>{{ format_datetime(demande.submitted_at) if demande.submitted_at else "—" }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t("Dernière modification") }}</dt>
+                        <dd>{{ format_datetime(demande.updated_at) }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

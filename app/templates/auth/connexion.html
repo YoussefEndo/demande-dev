@@ -1,37 +1,72 @@
 {% extends "auth_base.html" %}
+{% from "macros.html" import icon %}
 
-{% block title %}Connexion - {{ parametres_app.nom_application }}{% endblock %}
+{% block title %}{{ t("Connexion") }} - {{ parametres_app.nom_application }}{% endblock %}
 
 {% block content %}
-<h1 class="auth-title">Connexion</h1>
-<p class="auth-subtitle">Accédez à votre espace de demandes de développement.</p>
+<header class="auth-form-header">
+    <h1 class="auth-title">{{ t("Bon retour") }}</h1>
+    <p class="auth-subtitle">
+        {% if ad_auth_enabled %}
+        {{ t("Connectez-vous avec votre compte Active Directory.") }}
+        {% elif local_auth_enabled %}
+        {{ t("Connectez-vous avec vos identifiants locaux.") }}
+        {% else %}
+        {{ t("L'authentification est désactivée.") }}
+        {% endif %}
+    </p>
+</header>
 
-<form method="post" novalidate>
+{% if ad_auth_enabled or local_auth_enabled %}
+<form class="auth-form" method="post" novalidate data-auth-form data-auth-loading-label="{{ t('Connexion en cours…') }}">
     {{ form.hidden_tag() }}
 
     <div class="form-group">
-        {{ form.username.label(class="form-label") }}
-        {{ form.username(class="form-input", placeholder="Votre nom d'utilisateur", autocomplete="username", autofocus=true) }}
+        <label class="form-label" for="{{ form.username.id }}">{{ t("Identifiant Active Directory") }}</label>
+        <div class="auth-input-wrap">
+            <span class="auth-input-icon">{{ icon("user") }}</span>
+            {{ form.username(class="form-input auth-input-with-icon", placeholder=t("prenom.nom"), autocomplete="username", autofocus=true, required=true) }}
+        </div>
         {% for error in form.username.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error" role="alert">{{ t(error) }}</p>
         {% endfor %}
     </div>
 
     <div class="form-group">
-        {{ form.password.label(class="form-label") }}
-        {{ form.password(class="form-input", placeholder="Votre mot de passe", autocomplete="current-password") }}
+        <div class="auth-label-row">
+            <label class="form-label" for="{{ form.password.id }}">{% if ad_auth_enabled %}{{ t("Votre mot de passe professionnel") }}{% else %}{{ t("Mot de passe") }}{% endif %}</label>
+        </div>
+        <div class="auth-input-wrap">
+            <span class="auth-input-icon">{{ icon("lock") }}</span>
+            {{ form.password(class="form-input auth-input-with-icon auth-input-with-action", placeholder=t("Votre mot de passe"), autocomplete="current-password", required=true) }}
+            <button class="auth-password-toggle" type="button" data-password-toggle
+                    data-label-show="{{ t('Afficher le mot de passe') }}"
+                    data-label-hide="{{ t('Masquer le mot de passe') }}"
+                    aria-label="{{ t('Afficher le mot de passe') }}" aria-pressed="false">
+                <span class="icon-eye">{{ icon("eye") }}</span>
+                <span class="icon-eye-off">{{ icon("eye-off") }}</span>
+            </button>
+        </div>
         {% for error in form.password.errors %}
-        <p class="form-error">{{ error }}</p>
+        <p class="form-error" role="alert">{{ t(error) }}</p>
         {% endfor %}
     </div>
 
-    <label class="form-check">
-        {{ form.remember() }}
-        <span>{{ form.remember.label.text }}</span>
-    </label>
+    <div class="auth-row">
+        <label class="form-check">
+            {{ form.remember() }}
+            <span>{{ t("Se souvenir de moi") }}</span>
+        </label>
+    </div>
 
-    {{ form.submit(class="btn btn-primary btn-block") }}
+    <button class="btn btn-primary btn-block auth-submit" type="submit" data-auth-submit>
+        <span data-auth-submit-label>{{ t("Se connecter") }}</span>
+        <span class="auth-submit-spinner" aria-hidden="true"></span>
+    </button>
 </form>
 
-<p class="auth-alt">Pas encore de compte ? <a href="{{ url_for('auth.register') }}">Créer un compte</a></p>
+
+{% else %}
+<p class="auth-hint">{{ t("L'authentification locale est désactivée. Activez Active Directory ou contactez un administrateur.") }}</p>
+{% endif %}
 {% endblock %}
