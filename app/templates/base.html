@@ -73,7 +73,7 @@
                 ] %}
                 {% endif %}
                 {% if current_user.is_authenticated and not est_demandeur %}
-                {% set projets_label = "Mes projets" if current_user.role == "DEVELOPPEUR" else "Projets" %}
+                {% set projets_label = t("Mes projets") if current_user.role == "DEVELOPPEUR" else t("Projets") %}
                 {% set nav_items = nav_items + [
                     (t(projets_label), url_for("projets.liste"), "projets.liste", "folder"),
                     (t("Tâches"), url_for("recherche.taches"), "recherche.taches", "check"),

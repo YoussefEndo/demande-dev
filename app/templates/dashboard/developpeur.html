@@ -159,9 +159,9 @@
         <li class="dashboard-list-item">
             <div>
                 {% if notification.lien %}
-                <a class="table-link" href="{{ notification.lien }}">{{ notification.message }}</a>
+                <a class="table-link" href="{{ notification.lien }}">{{ t(notification.message) }}</a>
                 {% else %}
-                <span>{{ notification.message }}</span>
+                <span>{{ t(notification.message) }}</span>
                 {% endif %}
                 <p class="activity-meta">{{ format_datetime(notification.created_at) }}{% if not notification.lu %} · {{ t("Non lue") }}{% endif %}</p>
             </div>

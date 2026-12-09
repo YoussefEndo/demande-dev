@@ -1070,5 +1070,19 @@
   "Total de tâches : {count}": "Total tasks: {count}",
   "Modifier {reference}": "Edit {reference}",
   "Nouveau projet depuis {reference}": "New project from {reference}",
-  "Aucun développeur enregistré.": "No developers have been registered."
+  "Aucun développeur enregistré.": "No developers have been registered.",
+  "{count} résultat(s) pour « {query} ».": "{count} result(s) for “{query}”.",
+  "{done} / {total} tâche(s) terminée(s)": "{done} / {total} task(s) completed",
+  "Le service d'authentification est indisponible. Veuillez vous reconnecter.": "The authentication service is unavailable. Please sign in again.",
+  "{name} vous a assigné la tâche « {task} » ({reference}).": "{name} assigned you the task “{task}” ({reference}).",
+  "Livrable accepté par l'administrateur": "Deliverable accepted by the administrator",
+  "Derniers événements enregistrés dans le journal d'audit.": "Latest events recorded in the audit log.",
+  "Demandes totales": "Total requests",
+  "En attente d'analyse": "Pending analysis",
+  "Approuvées": "Approved",
+  "Refusées": "Refused",
+  "Projets bloqués": "Blocked projects",
+  "Projets en pause": "Projects on hold",
+  "Projets clôturés": "Closed projects",
+  "Livrables à valider": "Deliverables to validate"
 }
