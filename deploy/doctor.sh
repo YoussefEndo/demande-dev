@@ -130,7 +130,8 @@ else
         /app/instance/tls/*) ok "AD_CA_CERT_FILE pointe dans le conteneur : $AD_CA_CERT_FILE." ;;
         *) fail "AD_CA_CERT_FILE doit commencer par /app/instance/tls/ (valeur : $AD_CA_CERT_FILE)." ;;
       esac
-      HOST_CA_FILE="$DEPLOY_DIR/data/tls/$(basename "$AD_CA_CERT_FILE")"
+      CA_RELATIVE="${AD_CA_CERT_FILE#/app/instance/tls/}"
+      HOST_CA_FILE="$DEPLOY_DIR/data/tls/$CA_RELATIVE"
       if [ -r "$HOST_CA_FILE" ]; then
         ok "CA présent : $HOST_CA_FILE."
         if command -v openssl >/dev/null 2>&1 && openssl x509 -in "$HOST_CA_FILE" -noout >/dev/null 2>&1; then

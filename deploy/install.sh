@@ -176,7 +176,8 @@ EOF
       /app/instance/tls/*) ;;
       *) fail "AD_CA_CERT_FILE doit être un chemin DANS le conteneur (ex. /app/instance/tls/root-ca.pem). Valeur actuelle : $AD_CA_CERT_FILE" ;;
     esac
-    HOST_CA_FILE="$DEPLOY_DIR/data/tls/$(basename "$AD_CA_CERT_FILE")"
+    CA_RELATIVE="${AD_CA_CERT_FILE#/app/instance/tls/}"
+    HOST_CA_FILE="$DEPLOY_DIR/data/tls/$CA_RELATIVE"
     if [ ! -r "$HOST_CA_FILE" ]; then
       fail "Certificat AD introuvable : $HOST_CA_FILE
 Copiez-le puis relancez :
@@ -216,7 +217,12 @@ if command -v ss >/dev/null 2>&1; then
   if [ -n "$busy" ]; then
     if ! docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" \
       ps --services --filter status=running 2>/dev/null | grep -qx caddy; then
-      warn "Port(s) déjà utilisé(s) :$busy. Caddy ne pourra pas démarrer. Libérez-les (nginx/apache) ou adaptez la configuration."
+      printf '\nPort(s) déjà utilisé(s) :%s\n' "$busy" >&2
+      ss -ltnp 2>/dev/null | grep -E ':(80|443)\b' >&2 || true
+      fail "Caddy a besoin des ports 80 et 443. Arrêtez le service qui les occupe (souvent nginx ou apache) puis relancez :
+  sudo systemctl disable --now nginx
+  sudo systemctl disable --now apache2
+Ou adaptez deploy/docker-compose.prod.yml et deploy/Caddyfile si un reverse proxy doit rester devant l'application."
     fi
   fi
 fi
