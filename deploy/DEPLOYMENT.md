@@ -379,7 +379,7 @@ The installer:
   `deploy/data/tls` before validating the AD CA
 - validates the AD values (server, base DN, group DNs, CA path and PEM format)
 - warns when the host cannot resolve the DC or reach the LDAPS port
-- warns when ports 80/443 are already in use by another service
+- aborts with a clear message when ports 80/443 are already in use by another service
 - builds `demande-dev:latest` without copying `deploy/` into the image
 - starts PostgreSQL, the Flask app, and Caddy
 - runs Alembic migrations automatically through `docker-entrypoint.sh`

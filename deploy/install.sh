@@ -23,41 +23,69 @@ fi
 [ -f "$EXAMPLE_FILE" ] || fail "Fichier introuvable : $EXAMPLE_FILE"
 [ -f "$ROOT_DIR/Dockerfile" ] || fail "Dockerfile introuvable dans $ROOT_DIR"
 
+APT_LOCK_TIMEOUT=120
 apt_install() {
-  DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+  DEBIAN_FRONTEND=noninteractive apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" install -y "$@"
 }
 
 # --- Docker et outils système ------------------------------------------------
 if ! command -v docker >/dev/null 2>&1; then
   info "Installation de Docker et des outils système..."
-  apt-get update
-  apt_install docker.io docker-compose-v2 curl openssl python3 unzip ca-certificates \
+  apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" update
+  apt_install docker.io curl openssl python3 unzip ca-certificates \
     || fail "Installation de Docker impossible. Vérifiez le dépôt 'universe' et l'accès réseau."
+fi
+
+for tool in curl openssl python3 unzip; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" update
+    apt_install "$tool" || fail "Impossible d'installer $tool."
+  fi
+done
+if [ ! -e /etc/ssl/certs/ca-certificates.crt ]; then
+  apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" update
+  apt_install ca-certificates || fail "Impossible d'installer ca-certificates."
 fi
 
 if ! docker compose version >/dev/null 2>&1; then
   info "Installation du plugin Docker Compose..."
-  apt-get update
-  apt_install docker-compose-v2 \
-    || fail "Installation de docker-compose-v2 impossible. Si Docker vient de snap, installez Docker CE ou le plugin Compose manuellement."
+  apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" update
+  if ! apt_install docker-compose-v2; then
+    warn "Le paquet docker-compose-v2 n'est pas disponible ; téléchargement du plugin officiel..."
+    case "$(uname -m)" in
+      x86_64|aarch64) COMPOSE_ARCH="$(uname -m)" ;;
+      *) fail "Architecture $(uname -m) non prise en charge pour le téléchargement de Docker Compose." ;;
+    esac
+    install -d /usr/local/lib/docker/cli-plugins
+    curl -fsSL --retry 3 --connect-timeout 15 \
+      "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$COMPOSE_ARCH" \
+      -o /usr/local/lib/docker/cli-plugins/docker-compose \
+      || fail "Téléchargement de Docker Compose impossible. Vérifiez l'accès à GitHub ou installez le plugin manuellement."
+    chmod 755 /usr/local/lib/docker/cli-plugins/docker-compose
+  fi
+  docker compose version >/dev/null 2>&1 \
+    || fail "Docker Compose est toujours introuvable. Si Docker vient de snap, installez Docker CE ou le plugin Compose manuellement."
 fi
 
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl enable docker >/dev/null 2>&1 || true
+fi
 if ! docker info >/dev/null 2>&1; then
   info "Démarrage du service Docker..."
   if command -v systemctl >/dev/null 2>&1; then
-    systemctl enable --now docker >/dev/null 2>&1 || true
-    sleep 2
+    systemctl start docker >/dev/null 2>&1 || true
   fi
 fi
-docker info >/dev/null 2>&1 \
-  || fail "Le démon Docker n'est pas accessible. Essayez : sudo systemctl enable --now docker"
-
-for tool in curl openssl python3 unzip; do
-  if ! command -v "$tool" >/dev/null 2>&1; then
-    apt-get update
-    apt_install "$tool" || fail "Impossible d'installer $tool."
+DOCKER_READY=0
+for _ in $(seq 1 15); do
+  if docker info >/dev/null 2>&1; then
+    DOCKER_READY=1
+    break
   fi
+  sleep 2
 done
+[ "$DOCKER_READY" -eq 1 ] \
+  || fail "Le démon Docker n'est pas accessible. Essayez : sudo systemctl enable --now docker"
 
 # --- Configuration -----------------------------------------------------------
 ENV_CREATED=0
@@ -286,6 +314,18 @@ if [ "$READY" -ne 1 ]; then
   fail "L'application ne répond pas sur $SITE_URL. Lancez : sudo ./deploy/doctor.sh"
 fi
 
+if [ "$AD_AUTH_ENABLED" = "1" ] && [ -n "${AD_SERVER:-}" ]; then
+  AD_PORT="$(env_value AD_PORT)"
+  AD_PORT="${AD_PORT:-636}"
+  if docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T app \
+    python -c 'import socket, sys; socket.create_connection((sys.argv[1], int(sys.argv[2])), 5).close()' \
+    "$AD_SERVER" "$AD_PORT" >/dev/null 2>&1; then
+    info "Active Directory joignable depuis le conteneur ($AD_SERVER:$AD_PORT)."
+  else
+    warn "Le conteneur ne joint pas $AD_SERVER:$AD_PORT. La connexion AD renverra 503 : vérifiez le DNS Docker et le firewall."
+  fi
+fi
+
 if ! docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T caddy \
   cat /data/caddy/pki/authorities/local/root.crt > "$DEPLOY_DIR/caddy-root.crt" 2>/dev/null; then
   warn "Impossible d'exporter le certificat Caddy. Utilisez 'docker compose ... exec -T caddy cat ...'."
@@ -295,8 +335,8 @@ chmod 644 "$DEPLOY_DIR/caddy-root.crt" 2>/dev/null || true
 # --- Sauvegarde quotidienne -------------------------------------------------
 if command -v systemctl >/dev/null 2>&1; then
   if ! dpkg -s cron >/dev/null 2>&1; then
-    apt-get update >/dev/null 2>&1 || true
-    DEBIAN_FRONTEND=noninteractive apt-get install -y cron >/dev/null 2>&1 \
+    apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" update >/dev/null 2>&1 || true
+    DEBIAN_FRONTEND=noninteractive apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" install -y cron >/dev/null 2>&1 \
       || warn "Le paquet cron n'a pas pu être installé : la sauvegarde automatique ne tournera pas."
   fi
   systemctl enable --now cron >/dev/null 2>&1 \
@@ -322,9 +362,9 @@ Diagnostic               : sudo ./deploy/doctor.sh
 Mise à jour              : git pull && sudo ./deploy/install.sh
 
 Commandes utiles :
-  docker compose --env-file $ENV_FILE -f $COMPOSE_FILE ps
-  docker compose --env-file $ENV_FILE -f $COMPOSE_FILE logs -f app caddy
-  tail -n 100 /var/log/demande-dev-backup.log
+  sudo docker compose --env-file $ENV_FILE -f $COMPOSE_FILE ps
+  sudo docker compose --env-file $ENV_FILE -f $COMPOSE_FILE logs -f app caddy
+  sudo tail -n 100 /var/log/demande-dev-backup.log
 
 EOF
 if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q 'Status: active'; then

@@ -33,8 +33,9 @@ if ! docker compose version >/dev/null 2>&1; then
 fi
 
 if ! command -v unzip >/dev/null 2>&1; then
-  apt-get update
-  DEBIAN_FRONTEND=noninteractive apt-get install -y unzip \
+  APT_LOCK_TIMEOUT=120
+  apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" update
+  DEBIAN_FRONTEND=noninteractive apt-get -o "DPkg::Lock::Timeout=$APT_LOCK_TIMEOUT" install -y unzip \
     || { echo "Impossible d'installer unzip." >&2; exit 1; }
 fi
 

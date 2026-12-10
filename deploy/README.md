@@ -80,10 +80,10 @@ The installer:
 - installs Docker and the Compose plugin if needed
 - starts the Docker daemon if it is installed but stopped
 - generates `.env` with a new `SECRET_KEY` and PostgreSQL password
-- uses the server's first LAN IP as `https://<LAN_IP>`
+- uses the server's outgoing-route IP as `https://<LAN_IP>`
 - creates `deploy/data/livrables`, `deploy/data/backups` and `deploy/data/tls`
 - checks the AD CA, DNS and LDAPS reachability
-- warns about ports 80/443 already in use
+- aborts with a clear message if ports 80/443 are already used by another service
 - builds `demande-dev:latest` (the `deploy/` directory is excluded from the
   build context, so secrets and backups never enter the image)
 - starts the stack and waits for `/health`, with a local fallback when DNS is
@@ -231,5 +231,6 @@ SMTP is not configured in this bundle. Fill the `SMTP_*` values in `deploy/.env`
 - PostgreSQL is not published on the host.
 - Caddy is the only service exposed on `80/443`.
 - The app container runs as UID `1000`; `deploy/data` must remain writable by that UID.
+- Never run `docker compose down -v`: it deletes the PostgreSQL and Caddy volumes.
 - For public deployment, use a real domain and trusted certificate instead of the internal CA.
 - Run `sudo ./deploy/doctor.sh` after installation and after every update.
