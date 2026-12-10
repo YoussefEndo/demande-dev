@@ -365,17 +365,33 @@ cd /home/maknrdev01/demande-dev
 sudo ./deploy/install.sh
 ```
 
+On the first run the installer creates `deploy/.env`, generates the secrets and
+exits normally with the list of AD values still to fill. That is a setup step,
+not a deployment failure. After filling `deploy/.env` and copying the CA file,
+run the same command again.
+
 The installer:
 
 - installs Docker and Docker Compose if needed
+- starts the Docker daemon if it is installed but stopped
 - keeps an existing `deploy/.env`
 - creates `deploy/data/livrables`, `deploy/data/backups`, and
-  `deploy/data/tls`
-- builds and starts PostgreSQL, the Flask app, and Caddy
+  `deploy/data/tls` before validating the AD CA
+- validates the AD values (server, base DN, group DNs, CA path and PEM format)
+- warns when the host cannot resolve the DC or reach the LDAPS port
+- warns when ports 80/443 are already in use by another service
+- builds `demande-dev:latest` without copying `deploy/` into the image
+- starts PostgreSQL, the Flask app, and Caddy
 - runs Alembic migrations automatically through `docker-entrypoint.sh`
-- waits for `/health`
+- waits for `/health`, including a fallback when the DNS name is not ready
 - exports the Caddy internal root CA to `deploy/caddy-root.crt`
-- installs the daily backup cron job at `02:30`
+- installs the daily backup cron job at `02:30` and enables `cron`
+
+If a step fails, run the read-only diagnostic:
+
+```bash
+sudo ./deploy/doctor.sh
+```
 
 Check container status:
 
@@ -664,13 +680,13 @@ The restore script replaces the PostgreSQL database and the delivered files.
 
 ```bash
 cd /home/maknrdev01/demande-dev
-sudo docker compose \
-  --env-file deploy/.env \
-  -f deploy/docker-compose.prod.yml \
-  up -d --build
+git pull
+sudo ./deploy/install.sh
 ```
 
-Alembic migrations run automatically when the app container starts.
+The installer rebuilds `demande-dev:latest`, keeps `deploy/.env` and the data
+directories, and recreates the containers. Alembic migrations run automatically
+when the app container starts.
 
 Check logs after every update:
 
@@ -709,6 +725,12 @@ sudo docker compose \
 | TLS error | CA path wrong inside container, missing chain, hostname mismatch | Use `/app/instance/tls/...`, fix SAN, keep validation enabled |
 | Container cannot resolve the DC | Docker DNS does not use AD DNS | Add AD DNS to the `app` service or fix the host resolver |
 | Installer aborts with `CHANGE_ME` | Placeholders remain in `.env` | Replace all `CHANGE_ME` values |
+| `error checking context: ... permission denied` during build | `deploy/` is not excluded from the build context and contains root-owned `600`/`700` files | Add `deploy` to `.dockerignore` and rebuild |
+| `Cannot connect to the Docker daemon` | Docker is installed but stopped | `sudo systemctl enable --now docker` |
+| `bind: address already in use` / Caddy restarts | nginx or apache already uses ports 80/443 | `sudo ss -ltnp \| grep -E ':(80\|443)\b'`, then free the ports |
+| Installer times out on `/health` | `SITE_ADDRESS`/`APP_BASE_URL` uses the wrong interface or an unresolvable DNS name | Set both explicitly in `deploy/.env` |
+| `AD_CA_CERT_FILE doit être un chemin DANS le conteneur` | A host path was used | Use `/app/instance/tls/<file>.pem` |
+| Build takes several minutes at `pip install` | Slow or proxied access to PyPI/Docker Hub | Configure the proxy, check `df -h`, or build the image elsewhere |
 | Browser certificate warning | Caddy internal CA is not trusted | Install `deploy/caddy-root.crt` on clients |
 | Existing local user cannot log in | Local authentication is disabled in production | Authenticate the same username through AD |
 | Role changes not reflected | No service account and session still valid | Wait for next login, configure revalidation, or shorten session lifetime |
@@ -730,6 +752,8 @@ sudo docker compose \
 ## 12. Security checklist
 
 - [ ] `deploy/.env` is mode `600`.
+- [ ] `deploy` is listed in `.dockerignore`; the image does not contain `deploy/.env` or the CA.
+- [ ] `sudo ./deploy/doctor.sh` reports 0 errors.
 - [ ] `SECRET_KEY` is random and is not the development key.
 - [ ] `LOCAL_AUTH_ENABLED=0`.
 - [ ] `SESSION_COOKIE_SECURE=true`.

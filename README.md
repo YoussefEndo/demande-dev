@@ -34,15 +34,26 @@ venv/bin/python -m compileall -q app
 Développement local :
 
 ```bash
+cp .env.example .env
 docker compose up --build
 ```
 
 L'application écoute sur `http://localhost:8000` (port modifiable via `APP_PORT`).
 Les conteneurs utilisent un réseau bridge et ne partagent pas le réseau de l'hôte.
 
-La stack de production (Caddy, PostgreSQL, HTTPS) est dans `deploy/`.
-Voir `deploy/README.md` pour l'installation et `deploy/DEPLOYMENT.md` pour
-Active Directory.
+Déploiement production (Docker Compose, PostgreSQL, Caddy, HTTPS) :
+
+```bash
+git clone https://github.com/YoussefEndo/demande-dev.git
+cd demande-dev
+sudo ./deploy/install.sh     # génère deploy/.env puis s'arrête
+sudo nano deploy/.env        # renseigner Active Directory
+sudo ./deploy/install.sh     # construit l'image et démarre la stack
+```
+
+Voir `deploy/README.md` pour l'installation détaillée, `deploy/DEPLOYMENT.md`
+pour Active Directory, et `sudo ./deploy/doctor.sh` pour diagnostiquer un
+déploiement.
 
 ## Sauvegarde
 

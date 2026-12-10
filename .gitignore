@@ -18,8 +18,11 @@ instance/*.sqlite3
 instance/livrables/
 instance/backups/
 *.log
+*.swp
+*.swo
 .DS_Store
 .idea/
 .vscode/
 instance/tls/
 deploy/data/
+deploy/caddy-root.crt

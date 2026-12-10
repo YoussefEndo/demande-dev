@@ -1,4 +1,5 @@
 .git
+.github
 .gitignore
 .dockerignore
 Dockerfile
@@ -17,3 +18,8 @@ instance
 tests
 demande-dev
 *.log
+
+# Deployment bundle: contains secrets, the AD CA and runtime data.
+# It must never be copied into the image or sent as build context.
+deploy
+.freebuff

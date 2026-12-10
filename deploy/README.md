@@ -27,21 +27,35 @@ LDAPS CA file before the first login, as described in `DEPLOYMENT.md`.
 
 ## Install
 
-Transfer the bundle to the server, extract it, and run the installer once:
+Transfer the repository (or clone it with git) and run the installer once:
 
 ```bash
-tar -xzf demande-dev-deploy-*.tar.gz
-cd demande-dev-deploy-*
+git clone https://github.com/YoussefEndo/demande-dev.git
+cd demande-dev
 sudo ./deploy/install.sh
 ```
 
 The first run creates `deploy/.env`, generates the `SECRET_KEY` and PostgreSQL
-password, and stops on AD validation because the AD values are still empty.
+password, creates `deploy/data/tls`, and **exits normally** with the list of AD
+values to fill. This is a setup step, not a build failure.
 
-Fill the Active Directory settings and the LDAPS CA path:
+Fill the Active Directory settings:
 
 ```bash
 sudo nano deploy/.env
+```
+
+Copy the LDAPS CA file (if AD uses an internal PKI) **before** running again:
+
+```bash
+sudo cp /chemin/vers/root-ca.pem deploy/data/tls/
+sudo chmod 644 deploy/data/tls/root-ca.pem
+```
+
+Set the container path in `deploy/.env`:
+
+```dotenv
+AD_CA_CERT_FILE=/app/instance/tls/root-ca.pem
 ```
 
 Then run the installer again:
@@ -51,8 +65,10 @@ sudo ./deploy/install.sh
 ```
 
 The installer validates the AD settings. With `AD_AUTH_ENABLED=1`, it refuses
-to continue if `AD_SERVER`, `AD_BASE_DN`, or either group DN is missing, or if
-the LDAPS CA file cannot be read from `deploy/data/tls`.
+to continue if `AD_SERVER`, `AD_BASE_DN`, or either group DN is missing, if the
+LDAPS CA file is absent, or if `AD_CA_CERT_FILE` is not a path inside the
+container (`/app/instance/tls/...`). It also warns when the host cannot resolve
+the DC or open the LDAPS port.
 
 If you prefer to create the environment file yourself, copy
 `deploy/.env.production.example` to `deploy/.env`, replace every `CHANGE_ME`
@@ -62,15 +78,33 @@ AD settings before the first run.
 The installer:
 
 - installs Docker and the Compose plugin if needed
+- starts the Docker daemon if it is installed but stopped
 - generates `.env` with a new `SECRET_KEY` and PostgreSQL password
 - uses the server's first LAN IP as `https://<LAN_IP>`
-- creates `deploy/data/livrables` and `deploy/data/backups`
-- builds and starts the stack
-- waits for `/health`
+- creates `deploy/data/livrables`, `deploy/data/backups` and `deploy/data/tls`
+- checks the AD CA, DNS and LDAPS reachability
+- warns about ports 80/443 already in use
+- builds `demande-dev:latest` (the `deploy/` directory is excluded from the
+  build context, so secrets and backups never enter the image)
+- starts the stack and waits for `/health`, with a local fallback when DNS is
+  not ready yet
 - exports the Caddy internal root CA
 - installs a daily backup cron job at `02:30`
 
 At the end it prints the URL and the path to `deploy/caddy-root.crt`.
+
+## Diagnose a deployment
+
+If anything fails, run the read-only doctor:
+
+```bash
+sudo ./deploy/doctor.sh
+```
+
+It checks the OS, disk, Docker daemon, Compose plugin, `.dockerignore`, `.env`,
+permissions, AD settings, CA file, DNS/LDAPS reachability, ports 80/443,
+Compose validity, running containers, `/health`, the image and the backup cron.
+It exits non-zero when a blocking problem is found.
 
 ## Access and certificate
 
@@ -172,13 +206,18 @@ missing server/DN settings, or a missing LDAPS CA file.
 See `DEPLOYMENT.md` for group preparation, LDAPS certificates, role mapping and
 troubleshooting.
 
-To update the application, transfer the new source bundle and rebuild:
+To update the application, pull the new source and rerun the installer
+(idempotent):
 
 ```bash
-sudo docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml up -d --build
+cd /path/to/demande-dev
+git pull
+sudo ./deploy/install.sh
 ```
 
-Alembic migrations run automatically when the app container starts.
+`install.sh` rebuilds the image, recreates the containers and keeps
+`deploy/.env` and the data volumes. Alembic migrations run automatically when
+the app container starts.
 
 ## SMTP
 
@@ -187,7 +226,10 @@ SMTP is not configured in this bundle. Fill the `SMTP_*` values in `deploy/.env`
 ## Security notes
 
 - Keep `deploy/.env` at mode `600`; it contains the database password and app secret.
+- Keep `deploy` in `.dockerignore`; otherwise `.env`, the AD CA and backups are
+  copied into the image and Docker builds can fail on root-owned files.
 - PostgreSQL is not published on the host.
 - Caddy is the only service exposed on `80/443`.
 - The app container runs as UID `1000`; `deploy/data` must remain writable by that UID.
 - For public deployment, use a real domain and trusted certificate instead of the internal CA.
+- Run `sudo ./deploy/doctor.sh` after installation and after every update.
